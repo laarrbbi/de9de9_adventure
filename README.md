@@ -9,6 +9,9 @@ It runs on Android (APK) and will run on iOS. The web version in `www/` came
 first; it stays as the prototype and the source of the drawings and words,
 which tools copy into the Godot game.
 
+A second game, **De9De9 City**, takes full-body Nemla into Algiers, Oran,
+Constantine and Béjaïa as an open-city game: see [city/README.md](city/README.md).
+
 The plan, with the milestones, is in [docs/PLAN.md](docs/PLAN.md).
 
 ## The web prototype
