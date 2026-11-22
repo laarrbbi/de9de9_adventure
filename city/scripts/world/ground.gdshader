@@ -19,6 +19,7 @@ uniform sampler2D setts_tex : source_color, filter_linear_mipmap_anisotropic, re
 uniform sampler2D setts_nor : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D earth_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rock_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 grass_tint : source_color = vec3(0.74, 0.98, 0.58);
 uniform vec3 earth_tint : source_color = vec3(0.86, 0.78, 0.62);
 uniform vec3 paving_tint : source_color = vec3(0.86, 0.88, 0.9);
@@ -60,9 +61,12 @@ void fragment() {
 	float blot = texture(earth_tex, uv / 47.0).g;
 	// the land itself: grass and scrub, dry earth, rock where it is steep
 	vec3 wild = mix(earth, grass * vec3(0.82, 0.86, 0.7), clamp(0.35 + (blot - 0.45) * 2.4, 0.0, 1.0));
-	wild = mix(wild, earth * vec3(0.8, 0.76, 0.72), smoothstep(0.12, 0.3, slope));
+	// bare rock where it is steep (the gorge of Constantine, the capes): laid
+	// on the slope's side so it does not stretch
+	vec3 rock = mix(texture(rock_tex, wpos.xy / 9.0).rgb, texture(rock_tex, wpos.zy / 9.0).rgb, step(abs(n.z), abs(n.x)));
+	wild = mix(wild, rock * vec3(0.95, 0.88, 0.8), smoothstep(0.1, 0.24, slope));
 	float town = smoothstep(0.22, 0.5, c.g);
-	vec3 col = mix(wild, paving, town);
+	vec3 col = mix(wild, paving, town * (1.0 - smoothstep(0.2, 0.36, slope)));
 	col = mix(col, grass, smoothstep(0.35, 0.65, c.r) * (1.0 - on_road) * (1.0 - on_walk));
 	float bump = town * (1.0 - smoothstep(0.35, 0.65, c.r));  // how much of the paving's normal map shows
 	vec2 nxy = (texture(paving_nor, uv / 2.6).xy * 2.0 - 1.0) * bump;

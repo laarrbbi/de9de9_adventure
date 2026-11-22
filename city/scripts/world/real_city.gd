@@ -71,6 +71,7 @@ func build(what: Dictionary) -> void:
 	for m in map.markers:
 		markers.append({"kind": m.kind, "id": m.id, "pos": Vector3(m.x, m.y, m.z)})
 	spawn = Vector3(map.spawn[0], map.spawn[1] + 0.6, map.spawn[2])
+	spawn_yaw = map.get("spawn_yaw", 0.0)
 	batch.build(self, 0.0, true, 256.0)
 	_walls()
 	details = NearDetails.new()
@@ -142,7 +143,7 @@ func ground_material(cover: Texture2D) -> ShaderMaterial:
 	m.set_shader_parameter("cover", cover)
 	m.set_shader_parameter("map_size", Vector2(width, depth))
 	for pair in [["asphalt_tex", "asphalt_diff"], ["asphalt_nor", "asphalt_nor"], ["paving_tex", "sidewalk_diff"], ["paving_nor", "sidewalk_nor"],
-			["setts_tex", "cobble_diff"], ["setts_nor", "cobble_nor"], ["grass_tex", "grass_diff"], ["earth_tex", "sand_diff"]]:
+			["setts_tex", "cobble_diff"], ["setts_nor", "cobble_nor"], ["grass_tex", "grass_diff"], ["earth_tex", "sand_diff"], ["rock_tex", "rock_diff"]]:
 		m.set_shader_parameter(pair[0], load("res://assets/real/%s.jpg" % pair[1]))
 	m.set_shader_parameter("setts_in_town", float(map.get("setts", 0.0)))
 	return m
@@ -335,6 +336,8 @@ func _props() -> void:
 		batch.set_range("treelow%d" % v, 180.0, 900.0)
 		batch.no_shadow("treelow%d" % v)
 	batch.no_shadow("trunk_lights")
+	batch.set_range("flag3.0true", 0.0, 260.0)
+	batch.no_shadow("flag3.0true")
 	batch.set_range("trunk_lights", 0.0, 420.0)
 	var paints := [Color("#f4f2ec"), Color("#f4f2ec"), Color("#d9d9d4"), Color("#c8c8c4"), Color("#2f3438"), Color("#8a1f2a"), Color("#3d5a7a"), Color("#e8e2d0"),
 			Color("#9aa0a4"), Color("#1f2428"), Color("#b8442a"), Color("#4a6a52")]
@@ -362,6 +365,8 @@ func _props() -> void:
 				var basis := Basis(Vector3.UP, Facades.chance(seed, 0, 0, 0, 33) * TAU).scaled(Vector3.ONE * (4.5 + Facades.chance(seed, 0, 0, 0, 32) * 3.5) / 6.0)
 				batch.add("tree%d" % v, Plants.tree(v), null, Transform3D(basis, pos))
 				batch.add("treelow%d" % v, Plants.tree(v, true), null, Transform3D(basis, pos))
+			5:
+				Landmarks.flag(batch, pos, 3.0, p[k + 4], true)
 			4:
 				var kind: String = kinds[seed % kinds.size()]
 				var up := normal_at(pos.x, pos.z)

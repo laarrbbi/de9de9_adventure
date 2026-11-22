@@ -107,9 +107,14 @@ func set_button(name: String, text: String) -> void:
 	_labels[name].text = text
 
 
+var street := ""  # the street Nemla is on, in a real city
+
+
 func update(state: Dictionary, hour: float, city: String, job_place: String, dist: float) -> void:
 	_coins.text = W.num(state.coins)
 	_time.text = W.t("hud.time", {"city": W.t("city." + city), "time": "%d:%02d" % [int(hour), int(fmod(hour, 1.0) * 60)]})
+	if street != "":
+		_time.text += "\n" + street
 	if state.mission.is_empty():
 		_job_text.text = W.t("hud.noJob")
 		_job_info.text = ""

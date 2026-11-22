@@ -115,6 +115,10 @@ func _street(p: Vector3) -> Array:
 	return best
 
 
+func height_ok(x: float, z: float) -> float:
+	return city.height_at(x, z)
+
+
 func _run(id: String, only: Array) -> void:
 	var t := Time.get_ticks_msec()
 	city = RealCity.new()
@@ -131,7 +135,15 @@ func _run(id: String, only: Array) -> void:
 	cam.fov = 68
 	city.add_child(cam)
 	cam.make_current()
-	var views: Dictionary = VIEWS.get(id, {})
+	var views: Dictionary = VIEWS.get(id, {}).duplicate()
+	# and one of each landmark, seen from in front of it: "lm_<kind>"
+	for lm in city.map.landmarks:
+		var front := Vector3(0, 0, -1).rotated(Vector3.UP, lm.get("yaw", 0.0))
+		var far: float = {"maqam": 150.0, "djamaa": 420.0, "aurassi": 150.0, "santa_cruz": 160.0, "emir_mosque": 150.0, "towers": 170.0, "sidi_mcid": 120.0, "sidi_rached": 160.0}.get(lm.kind, 60.0)
+		var eye := Vector3(lm.x, 0, lm.z) + front * far
+		if lm.kind in ["sidi_mcid", "sidi_rached"]:
+			eye += Vector3(1, 0, 0).rotated(Vector3.UP, lm.get("yaw", 0.0)) * 60.0
+		views["lm_" + lm.kind] = [eye.x, maxf(4.0, lm.y + 7.0 - height_ok(eye.x, eye.z)), eye.z, lm.x, lm.y + (60.0 if lm.kind == "djamaa" else 14.0), lm.z]
 	for name in views:
 		if not only.is_empty() and not only.has(name):
 			continue

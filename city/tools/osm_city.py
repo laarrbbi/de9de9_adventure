@@ -393,6 +393,19 @@ class City:
         # Landmarks stand on level ground.
         gx, gz = np.meshgrid(np.linspace(-self.W / 2, self.W / 2, self.nx), np.linspace(-self.D / 2, self.D / 2, self.nz))
         for lm in self.landmarks:
+            if "ramp_ends" in lm:
+                a, b = lm["ramp_ends"]
+                ab = b - a
+                L2 = float(ab @ ab)
+                t = np.clip(((gx - a[0]) * ab[0] + (gz - a[1]) * ab[1]) / L2, 0.0, 1.0)
+                d = np.hypot(gx - (a[0] + ab[0] * t), gz - (a[1] + ab[1] * t))
+                ha = float(h[min(self.nz - 1, int((a[1] + self.D / 2) / CELL)), min(self.nx - 1, int((a[0] + self.W / 2) / CELL))])
+                hb = float(h[min(self.nz - 1, int((b[1] + self.D / 2) / CELL)), min(self.nx - 1, int((b[0] + self.W / 2) / CELL))])
+                line = ha + (hb - ha) * t - 0.4
+                w = np.clip((d - 12.0) / 14.0, 0.0, 1.0)
+                w = w * w * (3 - 2 * w)
+                h = line * (1 - w) + h * w
+                continue
             pad = lm.get("pad", 0.0)
             if pad <= 0:
                 continue
@@ -562,6 +575,16 @@ class City:
             if want is not None:
                 # a landmark faces -Z before its yaw
                 lm["yaw"] = round(math.atan2(-math.sin(want), -math.cos(want)), 4)
+                if "ramp" in lm:
+                    # a stepped street going down the way it faces: `at` is
+                    # its middle, its origin is its top
+                    length = lm.pop("ramp")
+                    d = np.array([math.sin(want), math.cos(want)])
+                    mid = np.array([lm["x"], lm["z"]])
+                    lm["ramp_ends"] = [mid - d * length / 2, mid + d * length / 2]
+                    lm["clear_at"] = mid
+                    lm["x"], lm["z"] = float(lm["ramp_ends"][0][0]), float(lm["ramp_ends"][0][1])
+                    lm["length"] = length
             self.landmarks.append(lm)
         self.place_list = []
         for pl in cfg.get("places", []):
@@ -576,15 +599,23 @@ class City:
 
     def finish_places(self) -> None:
         self.own_outlines = [lm["outline"] for lm in self.landmarks if "outline" in lm]
+        self.clear_zones = [Point(*(lm["clear_at"] if "clear_at" in lm else (lm["x"], lm["z"]))).buffer(lm["clear"]) for lm in self.landmarks if lm.get("clear", 0) > 0]
         for lm in self.landmarks:
             lm.pop("outline", None)
             if "ends" in lm:
                 # a bridge's deck: level with the ground at its two ends
                 a, b = lm.pop("ends")
                 lm["y"] = round(float((self.height(a[0], a[1]) + self.height(b[0], b[1])) / 2), 2)
+                t = np.linspace(0.0, 1.0, 30)
+                under = self.height(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+                lm["depth"] = round(float(max(lm["y"] - under.min(), 6.0)), 1)
                 lm["x"], lm["z"] = round(lm["x"], 2), round(lm["z"], 2)
                 continue
             lm["y"] = round(float(self.height(lm["x"], lm["z"])), 2)
+            if "ramp_ends" in lm:
+                a, b = lm.pop("ramp_ends")
+                lm.pop("clear_at", None)
+                lm["drop"] = round(float(max(self.height(a[0], a[1]) - self.height(b[0], b[1]), 2.0)), 1)
             lm["x"], lm["z"] = round(lm["x"], 2), round(lm["z"], 2)
         for it in self.place_list + self.markers:
             it["y"] = round(float(self.height(it["x"], it["z"])), 2)
@@ -608,6 +639,11 @@ class City:
         right = np.array([-dirv[1], dirv[0]])  # to the right of a->b on the map (z = south)
         car = q + right * (r["w"] / 2 - 1.3)
         yaw = math.atan2(-dirv[0], -dirv[1])
+        # Nemla starts on the pavement beside the car, looking along the street
+        on = np.array(line.interpolate(s).coords[0])
+        sp = on + right * (r["w"] / 2 + 1.0)
+        self.meta["spawn_yaw"] = round(yaw, 3)
+        self.keep_free = [car, sp] + [np.array([it["x"], it["z"]]) for it in self.place_list + self.markers]
         self.meta["spawn"] = [round(float(sp[0]), 2), round(float(self.height(sp[0], sp[1])), 2), round(float(sp[1]), 2)]
         self.meta["car"] = [round(float(car[0]), 2), round(float(self.height(car[0], car[1])), 2), round(float(car[1]), 2), round(yaw, 3)]
         self.meta["landmarks"] = self.landmarks
@@ -707,7 +743,7 @@ class City:
                 zone = Polygon(r)
                 if zone.is_valid and zone.area > 400:
                     districts.append((zone, {"style": "depot", "floors": (1, 3)}))
-        clear = [(Point(lm["x"], lm["z"]).buffer(lm["clear"]), lm) for lm in self.landmarks if lm.get("clear", 0) > 0]
+        clear = [(z, True) for z in self.clear_zones]
         clear += [(z.buffer(3.0), None) for z in self.own_outlines]
         polys, info = [], []
         seen = set()
@@ -744,6 +780,29 @@ class City:
             info.append({"building": "yes", "building:levels": str(floors)})
         tree = STRtree(polys)
         print("buildings:", len(polys))
+        # a landmark that hangs on a street corner: the nearest building's corner
+        for lm in self.landmarks:
+            if not lm.get("corner"):
+                continue
+            here = Point(lm["x"], lm["z"])
+            best = None
+            for i in tree.query(here.buffer(45.0)):
+                ring = np.asarray(polys[i].exterior.coords)[:-1]
+                c = np.asarray(polys[i].centroid.coords[0])
+                for v in ring:
+                    out = v - c
+                    probe = v + out / max(np.hypot(*out), 1e-6) * 3.0
+                    if self.sample(self.sd_road, probe[0], probe[1], self.texel) > 6.0 and self.sample(self.sd_walk, probe[0], probe[1], self.texel) > 6.0:
+                        continue  # not a street corner
+                    d = float(np.hypot(v[0] - lm["x"], v[1] - lm["z"]))
+                    if best is None or d < best[0]:
+                        best = (d, v, out / max(np.hypot(*out), 1e-6))
+            if best:
+                d, v, out = best
+                lm["x"], lm["z"] = round(float(v[0] + out[0] * 0.15), 2), round(float(v[1] + out[1] * 0.15), 2)
+                lm["y"] = round(float(self.height(lm["x"], lm["z"])), 2)
+                lm["yaw"] = round(math.atan2(-out[0], -out[1]), 4)
+        self.flags = []
         style_names = list(STYLE_IDS)
         cells, col_cells, wall_cells = {}, {}, {}
         centres = []
@@ -843,6 +902,9 @@ class City:
                 m["count"] += 4
                 col += [(b[0] - origin[0], base, b[1] - origin[2]), (b[0] - origin[0], top, b[1] - origin[2]), (a[0] - origin[0], top, a[1] - origin[2]),
                         (b[0] - origin[0], base, b[1] - origin[2]), (a[0] - origin[0], top, a[1] - origin[2]), (a[0] - origin[0], base, a[1] - origin[2])]
+                if shop_here[wi] and L >= 7.0 and rnd01(self.name, "flag", bi, wi) < self.cfg.get("flags", 0.05):
+                    # an Algerian flag hanging over the street
+                    self.flags.append((5, mids[wi][0] + nx_ * 0.2, base + g + FLOOR_H * 0.55, mids[wi][1] + nz_ * 0.2, math.atan2(-nx_, -nz_), bi))
                 if near_street[wi] and L >= 2.8 and style not in ("glass", "depot"):
                     wc = (int((mids[wi][0] + self.W / 2) // WCELL), int((mids[wi][1] + self.D / 2) // WCELL))
                     wall_cells.setdefault(wc, []).append((b[0], b[1], a[0], a[1], base, height, g, ups, STYLE_IDS[style], tint, shutter, bi % 2048,
@@ -1028,7 +1090,14 @@ class City:
                 out.append((2, p[0], 0, p[1], 0, 90000 + k))
                 placed += 1
         arr = np.asarray(out, np.float32).reshape(-1, 6)
+        # no parked car where Nemla's own car waits, nor on the places to reach
+        keep = np.ones(len(arr), bool)
+        for q in self.keep_free:
+            keep &= ~((arr[:, 0] == 4) & (np.hypot(arr[:, 1] - q[0], arr[:, 3] - q[1]) < 9.0))
+        arr = arr[keep]
         arr[:, 2] = self.height(arr[:, 1], arr[:, 3])
+        if self.flags:
+            arr = np.concatenate([arr, np.asarray(self.flags, np.float32).reshape(-1, 6)])
         self.meta["props"] = self.blob.add(arr)
         print("props: %d palms, %d lamps, %d trees, %d parked cars" % (((arr[:, 0] == 0) | (arr[:, 0] == 3)).sum(), (arr[:, 0] == 1).sum(), (arr[:, 0] == 2).sum(), parked))
 

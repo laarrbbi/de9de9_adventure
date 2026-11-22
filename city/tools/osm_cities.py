@@ -26,6 +26,8 @@ CITIES = {
             {"kind": "aurassi", "at": "osm:Hôtel El Aurassi", "face": 60.0, "pad": 80.0, "clear": 70.0},
             {"kind": "station", "at": "osm:Gare d'Alger", "face": "open", "label": "GARE D'ALGER"},
             {"kind": "djamaa", "at": {"xz": [2650.0, 1250.0]}, "yaw_deg": 0.0, "far": True},
+            # a stepped alley of the upper Casbah, going down towards the sea
+            {"kind": "casbah_alley", "at": [36.7868, 3.0592], "face": 80.0, "ramp": 70.0, "clear": 34.0},
         ],
         "places": [
             {"id": "gare", "name": "Gare d'Alger", "at": "osm:Gare d'Alger"},
@@ -69,7 +71,7 @@ CITIES = {
             {"kind": "hotel_de_ville", "at": "osm:Hôtel de ville", "face": "open", "pad": 30.0},
             {"kind": "opera", "at": "osm:Théâtre Régional Abdelkader Alloula", "face": "open", "pad": 25.0},
             {"kind": "column", "at": [35.70339, -0.64874]},
-            {"kind": "santa_cruz", "at": [35.70935, -0.66470], "face": 60.0, "pad": 55.0, "clear": 90.0},
+            {"kind": "santa_cruz", "at": [35.70922, -0.66505], "yaw_deg": 0.0, "chapel": [145.0, -58.0], "search": 50.0, "clear": 170.0},
             {"kind": "towers", "at": "osm:Bahia Towers (Mobilart)", "face": "open", "pad": 60.0, "clear": 60.0},
             {"kind": "station", "at": "osm:Gare d'Oran", "face": "open", "label": "GARE D'ORAN"},
             {"kind": "record_shop", "at": [35.70214, -0.64736], "corner": True},

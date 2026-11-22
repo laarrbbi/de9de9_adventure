@@ -16,6 +16,7 @@ var job_marker: Marker
 var story: StoryRunner   # the story: its marker, dialogues and title cards
 var _context := ""       # what the action button does now
 var _context_id := ""
+var _street_wait := 0.0
 
 
 func _ready() -> void:
@@ -201,6 +202,10 @@ func _process(delta: float) -> void:
 	hud.set_button("jump", "" if player.car else W.t("act.jump"))
 	hud.set_button("phone", W.t("act.phone"))
 	var dist := Vector2(at.x - target_pos.x, at.z - target_pos.z).length() if target != "" else 0.0
+	_street_wait -= delta
+	if _street_wait <= 0.0:
+		_street_wait = 0.6
+		hud.street = (city as RealCity).street_at(at) if city is RealCity else ""
 	hud.update(Game.state, sky.hour, city.city.id, Game.place_name(target), dist)
 	var mm := hud.minimap
 	mm.center = at

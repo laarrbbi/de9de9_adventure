@@ -8,6 +8,64 @@ cars. Built with Godot 4.7, landscape, for phones (Android first).
 It is an original game in the open-city style: no stealing and no fighting.
 The missions are De9De9 services, like in De9De9 Adventure.
 
+## The real cities (0.3)
+
+The four cities are now the real ones, built from **OpenStreetMap** and real
+elevation data by `tools/osm_city.py` into `assets/maps/<city>/`:
+
+- **The real ground**: the hills of Algiers, Murdjadjo above Oran, the
+  Rhumel gorge of Constantine, Gouraya over Béjaïa (SRTM heights, smoothed,
+  with every street levelled from side to side).
+- **Every real street**, painted on the ground from the map (asphalt, kerbs,
+  worn centre lines, stone setts in the old quarters and on pedestrian
+  streets, steps on the Casbah's stairs), with its real name shown in the
+  HUD and on the minimap, which is the city's own map.
+- **Every real building footprint** (15,000 in Algiers) raised with the
+  facade kit in its city's style; where the map has streets but no
+  buildings (much of Oran's centre), blocks are built as such towns are: a
+  row of buildings round each block, a courtyard inside. Windows and shop
+  fronts get their depth in the shader (parallax), so a whole district is
+  one draw; balconies, railings, shutters, awnings and air conditioners are
+  real geometry built only for the streets around the camera.
+- **The real coast**, quays and jetties, the sea; bridges on their real
+  spans (Sidi M'Cid is 166 m long, 111 m above the Rhumel).
+- **Landmarks at their real spots**, rebuilt in detail (`mason.gd`,
+  `monuments_*.gd`): the Grande Poste with its red gallery and green tower
+  at night, Maqam Echahid in green, white and red, Djamaa El Djazair across
+  the bay, Notre-Dame d'Afrique, El Aurassi, a stepped Casbah alley; Oran's
+  Hôtel de Ville, its theatre, Santa Cruz, the towers, a record shop;
+  Constantine's bridges, the Emir Abdelkader mosque, the Monument aux
+  morts; Béjaïa's Bab El Bahr and the Cap Carbon lighthouse.
+- **Street life**: traffic and people follow the real streets and stay
+  around Nemla; thousands of parked cars along the kerbs; palms on the real
+  boulevards, their trunks wrapped in green, white and red lights on the
+  seafronts; Algerian flags over the shops; at night the nearest street
+  lamps really light the walls.
+
+A city without a map in `assets/maps` is still built by hand from
+`scripts/world/cities.gd` (the old grid).
+
+### Rebuilding the maps
+
+```bash
+curl -L -o /tmp/osm/algeria.osm.pbf https://huggingface.co/datasets/NoeFlandre/osm-geofabrik-raw-pbf-extracts/resolve/main/algeria-latest.osm.pbf
+python3 city/tools/osm_city.py /tmp/osm            # all four; needs osmium-tool, numpy, opencv, shapely, mapbox_earcut
+python3 city/tools/import_settings.py              # then let Godot import
+python3 city/tools/osm_preview.py alger /tmp/alger.png   # a picture of a map, to check it
+```
+
+Where each city's map is centred, its styles, landmarks, places, stations
+and homes are in `tools/osm_cities.py`.
+
+## The story (0.3)
+
+"The Night of Lights": Nemla arrives in Algiers with 500 coins and a dream,
+and lights up the monuments of four cities, one delivery and one repair at
+a time. Five chapters, 31 steps (`scripts/rules/story_data.gd`), with Lina,
+Khalti Zohra, Ammi Saïd, Yacine, Cheikh Hamid and Nesrine. The pink light
+shows where to go; the phone's Story tab shows the chapter and "Call Lina"
+repeats the hint; the train to the next city opens as the story goes.
+
 ## The real look (0.2)
 
 The city aims at the look of a real Mediterranean city, on a phone:
@@ -161,6 +219,11 @@ The Android app is exported like De9De9 Adventure's (see
 | `scripts/world/` | The building kit, the sky and night, the city builder, the cities, the landmarks, traffic |
 | `scripts/actors/` | Nemla, the car, the camera, and the models of cars, the tram and people |
 | `scripts/ui/` | The HUD, touch controls, the minimap, the phone, the dialogue box, the chapter title card |
+| `scripts/world/real_city.gd` | Builds a city from its real map; `near_details.gd`, `street_life.gd`, `street_lights.gd` keep details, traffic and lamp light around Nemla |
+| `scripts/world/ground.gdshader`, `shell.gdshader`, `facade.gdshaderinc` | The painted ground; the baked buildings; the facade paint shared with the box buildings |
+| `scripts/world/mason.gd`, `monuments_*.gd` | The detailed monuments |
+| `scripts/rules/story.gd`, `story_data.gd`, `scripts/story_runner.gd`, `scripts/ui/dialogue.gd` | The story: rules, text, and how it shows in the game |
+| `tools/osm_city.py`, `osm_cities.py`, `osm_preview.py` | Real maps from OpenStreetMap |
 | `tools/make_textures.py` | Draws the older painted textures (Grande Poste front, arcades, logo) |
 | `tools/fetch_assets.py` | Downloads the CC0 photo textures and skies from Poly Haven |
 | `tools/prepare_assets.py` | Takes the sun out of the skies, saves them light for phones, writes `sky_photos.gd`; copies the materials |
@@ -171,7 +234,10 @@ The Android app is exported like De9De9 Adventure's (see
 ## Credits
 
 Photo textures and skies: [Poly Haven](https://polyhaven.com) (CC0), in
-`assets/real/`. Everything else is drawn by the tools above or built in code.
+`assets/real/`. The cities' maps (`assets/maps/`): © OpenStreetMap
+contributors, [ODbL](https://www.openstreetmap.org/copyright); elevation
+from Mapzen terrain tiles (SRTM and others) on AWS Open Data. Everything
+else is drawn by the tools above or built in code.
 
 To add a city: describe it in `cities.gd` (grid, coast, hills, landmarks,
 places, markers), add its plate code and name, and its landmarks to

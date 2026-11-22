@@ -26,7 +26,7 @@ const WORDS := {
 	"phone.newJobs": "New jobs",
 	"phone.current": "Your job",
 	"phone.cancel": "Cancel job",
-	"phone.travelIntro": "Take the train between cities from a station (the teal light). Free to a city where you have a home.",
+	"phone.travelIntro": "Take the train between cities from a station (the teal light). Free to a city where you have a home. The cities' maps: © OpenStreetMap contributors.",
 	"phone.here": "You are here",
 	"phone.train": "Train",
 	"phone.free": "Free",

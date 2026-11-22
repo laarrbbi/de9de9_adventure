@@ -7,7 +7,7 @@ config_version=5
 
 config/name="De9De9 City"
 config/description="Nemla in Algiers, Oran, Constantine and Béjaïa: drive, do De9De9 jobs, get richer."
-config/version="0.2.0"
+config/version="0.3.0"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.396, 0.796, 0.769, 1)
