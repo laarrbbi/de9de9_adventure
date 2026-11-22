@@ -10,6 +10,7 @@ const SCALE := 0.32  # pixels per metre
 var roads := []
 var points := []   # { pos: Vector3, color }
 var target := Vector3.INF
+var story := Vector3.INF   # the story's place, shown like the job's, in pink
 var center := Vector3.ZERO
 var yaw := 0.0
 var coast_z := INF
@@ -94,6 +95,12 @@ func _draw_top() -> void:
 		if m.distance_to(c) < r - 6:
 			_top.draw_circle(m, 5, p.color)
 			_top.draw_arc(m, 5, 0, TAU, 12, Color.WHITE, 1.5, true)
+	if story != Vector3.INF:
+		var m := _to_map(story)
+		if m.distance_to(c) > r - 8:
+			m = c + (m - c).normalized() * (r - 8)
+		_top.draw_circle(m, 7, UI.PINK)
+		_top.draw_arc(m, 7, 0, TAU, 16, Color.WHITE, 2.0, true)
 	if target != Vector3.INF:
 		var m := _to_map(target)
 		if m.distance_to(c) > r - 8:

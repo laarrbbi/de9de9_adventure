@@ -68,7 +68,46 @@ The city aims at the look of a real Mediterranean city, on a phone:
   late still pays half. Repairs need you to hold Fix at the client's.
 - **Homes** (green light): buy, sleep and save; the train there becomes
   free, and jobs in that city pay 10% more. **Cars** from the phone.
-  **The train** between cities from each station (teal light).
+  **The train** between cities from each station (teal light), once the
+  story has opened the city.
+- **A story** in five chapters (see below).
+
+## The story
+
+Nemla arrives in Algiers with 500 coins and one dream: that everybody in
+Algeria knocks on De9De9's door. To prove it, Lina (who built the app, and
+guides Nemla by phone) plans **the Night of Lights**: on one night the
+monuments of four cities light up in green, white and red, every lamp
+delivered and fixed by De9De9. Five chapters, 31 steps:
+
+1. **Alger, "Knock knock"**: Khalti Zohra's pastries for Ammi Saïd at the
+   Grande Poste, his old car, a first client, the lamps of the front de mer
+   railing, and Maqam Echahid at night.
+2. **Oran, "El Bahia"**: Yacine, the fast-talking courier in white and
+   green: his parcel for le disquaire, a ride along the sea to the towers,
+   the lions of the Hôtel de Ville, the palm garlands, sunset at Santa Cruz.
+3. **Constantine, "The city of bridges"**: Cheikh Hamid's copper lamps
+   across the gorge, the lights of Sidi Rached, the students' filters, a
+   ride to the Emir Abdelkader mosque.
+4. **Béjaïa, "The lighthouse"**: Nesrine and the great lamp of Cap Carbon,
+   Yemma Gouraya, the beam over the beach at night.
+5. **Alger, "The Night of Lights"**: the last deliveries, everybody up to
+   Maqam Echahid, and the lights.
+
+The **pink light** (and the pink dot on the minimap) is the story's place;
+the objective is in the banner at the top (under the job's when a job is
+under way: a story step is not a job, both go on side by side). The
+**Story** tab of the phone shows the chapter, the objective and the
+progress, and **Call Lina** gives a hint. Oran, Constantine and Béjaïa are
+**locked** for the train until the story opens them. A night step needs
+the night: wait there, or press **Wait**. After the last step free play
+goes on.
+
+The story is data: `scripts/rules/story_data.gd` (who speaks, chapters,
+steps and their lines), played by the rules in `scripts/rules/story.gd`.
+Steps name places by their id in `cities.gd`, never by coordinates; if a
+city has built something on a place, the marker stands at the nearest free
+spot beside it.
 
 ## Controls
 
@@ -86,14 +125,25 @@ Open `city/project.godot` in Godot 4.7 and press F5.
 GODOT=/path/to/godot city/tests/run.sh
 ```
 
-runs the rule tests (jobs, pay, cars, homes, the train, the save).
+runs the rule tests (jobs, pay, cars, homes, the train, the save, and the
+story: every step and line, and the whole story played with the rules).
 
 ```bash
 xvfb-run godot --path city --resolution 1266x585 -s res://tests/play.gd -- /tmp/play
 ```
 
-plays through it (walk, drive, a whole delivery, night, every city), checks
-it, and saves screenshots. `tests/aerial.gd` takes views of each city.
+plays through it in free play (walk, drive, a whole delivery, night, every
+city), checks it, and saves screenshots. `tests/aerial.gd` takes views of
+each city.
+
+```bash
+xvfb-run godot --path city --resolution 1266x585 -s res://tests/story_play.gd -- /tmp/story
+godot --headless --path city -s res://tests/story_play.gd -- /tmp/story full
+```
+
+plays the first steps of the story in the real game with screenshots (the
+title card, dialogues, the marker and objective, the phone); with `full`
+it plays the story to its end, with or without a display.
 
 The Android app is exported like De9De9 Adventure's (see
 `../godot/README.md`): `godot --headless --path city --export-release
@@ -103,12 +153,14 @@ The Android app is exported like De9De9 Adventure's (see
 
 | Path | What |
 |---|---|
-| `scripts/rules/` | Jobs, pay, cars, homes, the train, the save (no 3D, tested) |
+| `scripts/rules/` | Jobs, pay, cars, homes, the train, the save, the story (no 3D, tested) |
+| `scripts/rules/story_data.gd` | The story: characters, chapters, steps, every line |
+| `scripts/story_runner.gd` | The story in the 3D game: its marker, objective, dialogues, title cards |
 | `scripts/game.gd` | The game (autoload `Game`): the save and every player action |
 | `scripts/main.gd` | The 3D game: the city, Nemla, the car, the job markers, the buttons |
 | `scripts/world/` | The building kit, the sky and night, the city builder, the cities, the landmarks, traffic |
 | `scripts/actors/` | Nemla, the car, the camera, and the models of cars, the tram and people |
-| `scripts/ui/` | The HUD, touch controls, the minimap, the phone |
+| `scripts/ui/` | The HUD, touch controls, the minimap, the phone, the dialogue box, the chapter title card |
 | `tools/make_textures.py` | Draws the older painted textures (Grande Poste front, arcades, logo) |
 | `tools/fetch_assets.py` | Downloads the CC0 photo textures and skies from Poly Haven |
 | `tools/prepare_assets.py` | Takes the sun out of the skies, saves them light for phones, writes `sky_photos.gd`; copies the materials |

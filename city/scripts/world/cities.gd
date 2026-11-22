@@ -65,6 +65,10 @@ const ALGER := {
 		{"id": "djamaa", "name": "Djamaa El Djazair", "at": [360.0, -190.0]},
 		{"id": "aurassi", "name": "El Aurassi", "at": [-130.0, 330.0]},
 		{"id": "notre_dame", "name": "Notre-Dame d'Afrique", "at": [-440.0, -40.0]},
+		# places of the story (rules/story_data.gd)
+		{"id": "gare", "name": "Gare d'Alger", "at": [215.0, -190.0]},
+		{"id": "place_martyrs", "name": "Place des Martyrs", "at": [-257.0, -160.0]},
+		{"id": "jardin_essai", "name": "Jardin d'Essai", "at": [159.0, 30.0]},
 	],
 	"markers": [
 		{"kind": "station", "id": "alger", "at": [215.0, -190.0]},
@@ -116,6 +120,10 @@ const ORAN := {
 		{"id": "sidi_el_houari", "name": "Sidi El Houari", "at": [-280.0, -120.0]},
 		{"id": "murdjadjo", "name": "Murdjadjo", "at": [-380.0, -200.0]},
 		{"id": "jardin", "name": "Jardin public", "at": [184.0, 120.0]},
+		# places of the story (rules/story_data.gd)
+		{"id": "gare", "name": "Gare d'Oran", "at": [330.0, 186.0]},
+		{"id": "disquaire", "name": "Le disquaire", "at": [-120.0, 42.0]},
+		{"id": "santa_cruz", "name": "Santa Cruz", "at": [-445.0, -225.0]},
 	],
 	"markers": [
 		{"kind": "station", "id": "oran", "at": [330.0, 186.0]},
@@ -160,6 +168,9 @@ const CONSTANTINE := {
 		{"id": "place_martyrs", "name": "Place des Martyrs", "at": [-200.0, -130.0]},
 		{"id": "kasbah", "name": "Kasbah", "at": [190.0, -120.0]},
 		{"id": "ben_badis", "name": "Rue Ben Badis", "at": [-80.0, 170.0]},
+		# places of the story (rules/story_data.gd)
+		{"id": "gare", "name": "Gare de Constantine", "at": [200.0, 204.0]},
+		{"id": "universite", "name": "Université", "at": [-267.0, 100.0]},
 	],
 	"markers": [
 		{"kind": "station", "id": "constantine", "at": [200.0, 204.0]},
@@ -205,6 +216,10 @@ const BEJAIA := {
 		{"id": "gouraya", "name": "Route de Gouraya", "at": [-260.0, -170.0]},
 		{"id": "hauts", "name": "Les hauts de la ville", "at": [60.0, 230.0]},
 		{"id": "marche", "name": "Marché", "at": [-120.0, 40.0]},
+		# places of the story (rules/story_data.gd)
+		{"id": "gare", "name": "Gare de Béjaïa", "at": [300.0, 106.0]},
+		{"id": "cap_carbon", "name": "Cap Carbon", "at": [-318.0, -250.0]},
+		{"id": "yemma_gouraya", "name": "Yemma Gouraya", "at": [-322.0, -95.0]},
 	],
 	"markers": [
 		{"kind": "station", "id": "bejaia", "at": [300.0, 106.0]},

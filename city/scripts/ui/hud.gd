@@ -14,6 +14,12 @@ var _hint: Label
 var _toasts: VBoxContainer
 var _buttons := {}
 var _labels := {}
+# The story (set by StoryRunner each frame): its objective takes the banner
+# when no job is under way, and a small line under the job's when one is.
+var story_text := ""
+var story_info := ""
+var quiet := false   # hides the round buttons, while the story is talking
+var _story: Label
 
 
 func _ready() -> void:
@@ -44,6 +50,10 @@ func _ready() -> void:
 	_job_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	jb.add_child(_job_text)
 	jb.add_child(_job_info)
+	_story = UI.label("", 11, UI.PINK_SOFT, "body700")
+	_story.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_story.visible = false
+	jb.add_child(_story)
 	_job.add_child(jb)
 	_job.set_anchors_and_offsets_preset(PRESET_CENTER_TOP)
 	_job.grow_horizontal = GROW_DIRECTION_BOTH
@@ -93,7 +103,7 @@ func _round(name: String, radius: float, fill: Color) -> PanelContainer:
 
 # What each button says now; an empty text hides it.
 func set_button(name: String, text: String) -> void:
-	_buttons[name].visible = text != ""
+	_buttons[name].visible = text != "" and not quiet
 	_labels[name].text = text
 
 
@@ -110,10 +120,26 @@ func update(state: Dictionary, hour: float, city: String, job_place: String, dis
 		_job_info.visible = true
 		_job_info.text = "%s · %s" % ["%d:%02d" % [int(maxf(left, 0) / 60), int(maxf(left, 0)) % 60] if left >= 0 else "+%d:%02d" % [int(-left / 60), int(-left) % 60], W.t("hud.dist", {"m": roundi(dist)})]
 		_job_info.add_theme_color_override("font_color", UI.GOLD if left >= 0 else Color("#ff8a80"))
+	_show_story(state.mission.is_empty())
 	_job.reset_size()
 	_job.position.x = (size.x - _job.size.x) / 2
+	_toasts.position.y = maxf(74.0, _job.position.y + _job.size.y + 8.0)  # under the banner, however tall
 	var action: Control = _buttons.action
 	_hint.visible = false
+
+
+# The story's objective: in the banner itself when there is no job, in a
+# small line under the job when there is one. While the story is talking,
+# a banner with no job in it is hidden.
+func _show_story(no_job: bool) -> void:
+	_job.visible = not (quiet and no_job)
+	_story.visible = story_text != "" and not no_job
+	_story.text = W.t("hud.story", {"what": story_text})
+	if no_job and story_text != "":
+		_job_text.text = story_text
+		_job_info.text = story_info
+		_job_info.visible = story_info != ""
+		_job_info.add_theme_color_override("font_color", UI.PINK_SOFT)
 
 
 func toast(text: String, kind := "") -> void:

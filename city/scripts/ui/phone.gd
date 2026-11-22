@@ -4,8 +4,9 @@ class_name Phone
 extends Control
 
 signal closed
+signal lina_called   # "Call Lina" in the Story tab (StoryRunner answers)
 
-const TABS := ["jobs", "travel", "homes", "cars"]
+const TABS := ["story", "jobs", "travel", "homes", "cars"]
 
 var tab := "jobs"
 var at_station := false
@@ -73,6 +74,9 @@ func redraw() -> void:
 	UI.clear(_list)
 	var s := Game.state
 	match tab:
+		"story":
+			_intro.text = W.t("phone.storyIntro")
+			_story_tab(s)
 		"jobs":
 			_intro.text = W.t("phone.jobsIntro")
 			if not s.mission.is_empty():
@@ -100,6 +104,11 @@ func redraw() -> void:
 				var action: Control
 				if s.city == city:
 					action = _chip(W.t("phone.here"))
+				elif not CityShop.is_open(s, city):
+					# the story opens the cities one by one; a tap says why
+					action = _button(W.t("phone.locked"), UI.FAINT, func():
+						closed.emit()
+						Game.travel(city), UI.icon("lock", 14, UI.MUTED))
 				elif not at_station:
 					action = _chip(W.t("phone.atStation"))
 				else:
@@ -123,6 +132,46 @@ func redraw() -> void:
 				else:
 					action = _button("", UI.GOLD, func(): Game.buy_car(c.id), UI.price(W.num(c.price), 14, UI.INK, 15))
 				_list.add_child(_row(W.t("phone.speed", {"n": roundi(c.speed * 3.6)}), W.t("car." + c.id), "", action, ""))
+
+
+# The Story tab: the chapter, what to do now, how far the story is, and a
+# call to Lina for a hint.
+func _story_tab(s: Dictionary) -> void:
+	var progress := Story.progress(s)
+	var card := UI.card(UI.CARD, 14, Vector4(12, 10, 12, 12), true)
+	var col := UI.vbox(6)
+	card.add_child(col)
+	if progress.done:
+		col.add_child(UI.caps(W.t("story.chapters", {"n": progress.chapters, "total": progress.chapters}), UI.PINK_INK))
+		col.add_child(UI.label(W.t("story.over"), 22, UI.INK, "display"))
+		col.add_child(UI.wrapped(UI.label(W.t("story.overText"), 13, UI.MUTED, "body700")))
+	else:
+		var chapter := Story.chapter(s)
+		var goal := Story.objective(s)
+		col.add_child(UI.caps(W.t("story.chapterOf", {"n": progress.chapter, "total": progress.chapters, "city": W.t("city." + chapter.city)}), UI.PINK_INK))
+		col.add_child(UI.label(chapter.title, 22, UI.INK, "display"))
+		var now := UI.card(UI.PINK_SOFT, 12, Vector4(10, 7, 10, 8), false)
+		var lines := UI.vbox(1)
+		lines.add_child(UI.caps(W.t("story.now"), UI.PINK_INK))
+		lines.add_child(UI.wrapped(UI.label(StoryRunner.objective_text(s), 15, UI.INK, "body800")))
+		if goal.place != "":
+			lines.add_child(UI.label(W.t("story.at", {"place": Game.place_name(goal.place), "city": W.t("city." + s.city)}), 12, UI.MUTED, "body700"))
+		now.add_child(lines)
+		col.add_child(now)
+	var bar := UI.bar(8.0, UI.FAINT, UI.PINK)
+	bar.value = float(progress.step - (0 if progress.done else 1)) / progress.steps
+	col.add_child(bar)
+	var foot := UI.hbox(8)
+	if not progress.done:
+		foot.add_child(UI.label(W.t("story.step", {"n": progress.step, "total": progress.steps}), 12, UI.INK, "body800"))
+		foot.add_child(UI.label(W.t("story.chapters", {"n": progress.chapters_done, "total": progress.chapters}), 12, UI.MUTED, "body700"))
+	foot.add_child(UI.spacer())
+	col.add_child(foot)
+	_list.add_child(card)
+	_list.add_child(_button(W.t("phone.callLina"), UI.TEAL, func():
+		Sfx.tap()
+		closed.emit()
+		lina_called.emit(), UI.icon("phone", 16, Color.WHITE)))
 
 
 func _row(small: String, title: String, sub: String, action: Control, icon: String, extra: Control = null) -> Control:

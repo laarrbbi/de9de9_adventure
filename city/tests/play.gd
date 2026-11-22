@@ -1,6 +1,7 @@
 # Plays through De9De9 City and screenshots it: the start, walking, the car,
 # the phone, a whole delivery job (checking it pays), night, and the other
-# cities. Never touches the player's save. Needs a display (xvfb-run):
+# cities, in free play (tests/story_play.gd plays the story). Never touches
+# the player's save. Needs a display (xvfb-run):
 #   godot --path city --resolution 1266x585 -s res://tests/play.gd -- /tmp/play
 extends SceneTree
 
@@ -40,6 +41,8 @@ func _run() -> void:
 		if t is Timer:
 			t.stop()
 	game.state = CitySave.new_game()
+	game.state.story.done = true  # free play here: the story has its own test, story_play.gd
+	game.save_path = "user://test_play.json"  # never the player's save
 	game.fresh = true
 	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
@@ -100,6 +103,7 @@ func _run() -> void:
 		main._load_city(id)
 		await _frames(30)
 		await _shot("09_%s" % id)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.save_path))
 	for p in problems:
 		print("PROBLEM: expected ", p)
 	print("checks done, %d problems" % problems.size())

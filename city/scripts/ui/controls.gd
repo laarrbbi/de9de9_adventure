@@ -71,6 +71,17 @@ func _input(event: InputEvent) -> void:
 			_look_last = pos
 
 
+# Lets go of everything held (the stick, the look drag, the buttons): used
+# when the controls are switched off while fingers are still down.
+func release() -> void:
+	stick = Vector2.ZERO
+	holding.clear()
+	_button_fingers.clear()
+	_stick_finger = -1
+	_look_finger = -1
+	queue_redraw()
+
+
 func _local(screen_pos: Vector2) -> Vector2:
 	return get_global_transform_with_canvas().affine_inverse() * screen_pos
 

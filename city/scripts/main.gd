@@ -13,6 +13,7 @@ var hud: Hud
 var phone: Phone
 var markers := []        # station and home markers
 var job_marker: Marker
+var story: StoryRunner   # the story: its marker, dialogues and title cards
 var _context := ""       # what the action button does now
 var _context_id := ""
 
@@ -36,6 +37,9 @@ func _ready() -> void:
 	phone.visible = false
 	phone.closed.connect(_close_phone)
 	layer.add_child(phone)
+	story = StoryRunner.new()
+	add_child(story)
+	story.setup(self, layer)
 	Game.toasted.connect(hud.toast)
 	Game.travelled.connect(func(id): _load_city(id))
 	Game.car_changed.connect(_spawn_car)
@@ -134,6 +138,8 @@ func _on_button(name: String) -> void:
 					sky.hour = 8.0
 					Game.state.hour = 8.0
 					Game.sleep_at_home()
+				"wait":
+					story.wait_for_night()
 
 
 func _close_phone() -> void:
@@ -186,6 +192,9 @@ func _process(delta: float) -> void:
 			elif m.kind == "house":
 				_context_id = m.id
 				_context = "sleep" if Game.state.houses.has(m.id) else "buy"
+	var story_context := story.tick(delta, at)  # the story's marker, objective and dialogues
+	if _context == "":
+		_context = story_context
 	hud.set_button("action", W.t("act." + _context) if _context != "" else "")
 	var near_car := car != null and not player.car and player.global_position.distance_to(car.global_position) < 5.0
 	hud.set_button("car", W.t("act.exit") if player.car else (W.t("act.enter") if near_car else ""))

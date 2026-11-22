@@ -2,7 +2,8 @@
 class_name CitySave
 
 const PATH := "user://city_save.json"
-const VERSION := 1
+# 2: the story (state.story) and the cities the train goes to (state.unlocked)
+const VERSION := 2
 
 
 static func new_game() -> Dictionary:
@@ -18,6 +19,8 @@ static func new_game() -> Dictionary:
 		"played": 0.0,
 		"hour": 17.5,
 		"stats": {"jobs": 0, "late": 0},
+		"story": Story.new_state(),
+		"unlocked": ["alger"],
 	}
 
 
@@ -31,7 +34,7 @@ static func load_game(path := PATH) -> Dictionary:
 		if keep:
 			keep.store_string(raw)
 		return {"state": new_game(), "fresh": true}
-	return {"state": fill_in(whole(saved), new_game()), "fresh": false}
+	return {"state": fill_in(upgrade(whole(saved)), new_game()), "fresh": false}
 
 
 static func save_game(state: Dictionary, path := PATH) -> bool:
@@ -40,6 +43,25 @@ static func save_game(state: Dictionary, path := PATH) -> bool:
 		return false
 	file.store_string(JSON.stringify(state))
 	return true
+
+
+# Brings a save from an older version up to date. A save from before the
+# story starts it at its first step (fill_in gives it a new state.story),
+# and keeps the train going to the cities the player already lives in.
+static func upgrade(saved: Dictionary) -> Dictionary:
+	if int(saved.get("version", 1)) < 2 and not saved.has("unlocked"):
+		var open := ["alger"]
+		var known: Array = [saved.get("city", "alger")]
+		var houses = saved.get("houses", [])
+		for house in CityEconomy.HOUSES:
+			if typeof(houses) == TYPE_ARRAY and houses.has(house.id):
+				known.append(house.city)
+		for city in known:
+			if CityEconomy.CITIES.has(city) and not open.has(city):
+				open.append(city)
+		saved.unlocked = open
+	saved.version = VERSION
+	return saved
 
 
 static func fill_in(saved: Dictionary, defaults: Dictionary) -> Dictionary:

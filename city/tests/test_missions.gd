@@ -90,6 +90,7 @@ func test_cars_and_houses() -> void:
 
 func test_the_train_is_free_to_a_city_with_a_home() -> void:
 	var s := game()
+	s.unlocked = CityEconomy.CITIES.duplicate()  # as when the story has opened them
 	eq(CityShop.travel(s, "alger").why, "here", "already here")
 	var r := CityShop.travel(s, "oran")
 	eq([r.ok, r.price, s.city, s.coins], [true, 200, "oran", 300], "train to Oran")

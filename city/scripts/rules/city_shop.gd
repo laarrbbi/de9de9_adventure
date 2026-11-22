@@ -53,11 +53,26 @@ static func travel_cost(state: Dictionary, city: String) -> int:
 	return 0 if Missions.owns_house_in(state, city) else CityEconomy.TRAVEL_COST
 
 
+# The train only goes to the cities the story has opened (state.unlocked;
+# a save without the list has every city open).
+static func is_open(state: Dictionary, city: String) -> bool:
+	return state.get("unlocked", CityEconomy.CITIES).has(city)
+
+
+static func unlock(state: Dictionary, city: String) -> void:
+	if not state.has("unlocked"):
+		state.unlocked = CityEconomy.CITIES.duplicate()
+	if CityEconomy.CITIES.has(city) and not state.unlocked.has(city):
+		state.unlocked.append(city)
+
+
 static func travel(state: Dictionary, city: String) -> Dictionary:
 	if not CityEconomy.CITIES.has(city):
 		return no("missing")
 	if state.city == city:
 		return no("here")
+	if not is_open(state, city):
+		return no("locked", {"city": city})
 	if not state.mission.is_empty():
 		return no("busy")
 	var cost := travel_cost(state, city)

@@ -15,6 +15,7 @@ var fresh := false
 var places := {}        # place id → Vector3, in the current city
 var place_names := {}   # place id → name
 var offers := []
+var save_path := CitySave.PATH  # where persist() writes; tests point it elsewhere
 
 
 func _ready() -> void:
@@ -41,7 +42,7 @@ func _notification(what: int) -> void:
 
 
 func persist() -> void:
-	if not state.is_empty() and not CitySave.save_game(state):
+	if not state.is_empty() and not CitySave.save_game(state, save_path):
 		toast(W.t("toast.noSave"))
 
 
@@ -56,6 +57,8 @@ func refused(result: Dictionary) -> bool:
 	var vars := result.duplicate()
 	if vars.has("short"):
 		vars.short = W.num(vars.short)
+	if vars.has("city"):
+		vars.city = W.t("city." + str(vars.city))
 	toast(W.t("why." + result.why, vars))
 	return true
 

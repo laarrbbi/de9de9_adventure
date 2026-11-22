@@ -3,7 +3,7 @@
 class_name Marker
 extends Node3D
 
-const COLORS := {"job": Color("#ffc93c"), "station": Color("#65cbc4"), "dealer": Color("#7fb6ff"), "house": Color("#7ee08a"), "work": Color("#ff8515")}
+const COLORS := {"job": Color("#ffc93c"), "station": Color("#65cbc4"), "dealer": Color("#7fb6ff"), "house": Color("#7ee08a"), "work": Color("#ff8515"), "story": Color("#ff4fa8")}
 
 var kind := "job"
 var id := ""
