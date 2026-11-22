@@ -53,6 +53,8 @@ const ALGER := {
 		{"kind": "aurassi", "at": [-130.0, 360.0]},
 		{"kind": "notre_dame", "at": [-470.0, -20.0]},
 		{"kind": "port", "at": [-20.0, -290.0], "y": 0.0},
+		# an alley of the Casbah, down the hill's north-west side towards the sea
+		{"kind": "casbah_alley", "at": [-513.6, -141.1], "yaw": 0.629, "length": 70.0, "drop": 19.0},
 	],
 	"places": [
 		{"id": "grande_poste", "name": "Grande Poste", "at": [31.0, -100.0]},
@@ -110,6 +112,9 @@ const ORAN := {
 		{"kind": "station", "at": [330.0, 200.0], "label": "GARE D'ORAN", "y": 0.0},
 		{"kind": "santa_cruz", "at": [-560.0, -260.0]},
 		{"kind": "minaret", "at": [-208.0, 66.0]},
+		# the theatre, west of the grid for now, and the record shop on a corner by the front de mer
+		{"kind": "opera", "at": [-290.0, 10.0], "yaw": -PI / 2},
+		{"kind": "record_shop", "at": [19.05, -156.95], "yaw": PI / 4, "y": 0.15},
 	],
 	"places": [
 		{"id": "hotel_de_ville", "name": "Hôtel de Ville", "at": [-56.0, -70.0]},
