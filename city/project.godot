@@ -7,9 +7,9 @@ config_version=5
 
 config/name="De9De9 City"
 config/description="Nemla in Algiers, Oran, Constantine and Béjaïa: drive, do De9De9 jobs, get richer."
-config/version="0.1.0"
+config/version="0.2.0"
 run/main_scene="res://scenes/main.tscn"
-config/features=PackedStringArray("4.7", "GL Compatibility")
+config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.396, 0.796, 0.769, 1)
 boot_splash/image="res://assets/icon_foreground.png"
 boot_splash/fullsize=false
@@ -39,8 +39,25 @@ common/physics_ticks_per_second=60
 
 [rendering]
 
-renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
 textures/vram_compression/import_etc2_astc=true
+textures/default_filters/anisotropic_filtering_level=2
 anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+lights_and_shadows/directional_shadow/16_bits=false
 environment/defaults/default_clear_color=Color(0.53, 0.78, 0.9, 1)
+reflections/sky_reflections/roughness_layers=7
+reflections/sky_reflections/texture_array_reflections=false
+
+[shader_globals]
+
+night={
+"type": "float",
+"value": 0.0
+}
+sun_dir={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}

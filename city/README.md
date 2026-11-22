@@ -8,6 +8,39 @@ cars. Built with Godot 4.7, landscape, for phones (Android first).
 It is an original game in the open-city style: no stealing and no fighting.
 The missions are De9De9 services, like in De9De9 Adventure.
 
+## The real look (0.2)
+
+The city aims at the look of a real Mediterranean city, on a phone:
+
+- **Vulkan "Mobile" renderer**, AgX tone mapping, bloom, haze that takes the
+  sky's colour with distance, soft sun shadows.
+- **Photographed skies** (Poly Haven), one for each moment of the day,
+  faded into each other and turned so their glow sits where the game's sun
+  is; the sun and moon themselves are drawn by the game
+  (`scripts/world/sky.gd`, `sky.gdshader`).
+- **Photo materials** (Poly Haven, colour + normal + AO/roughness maps) for
+  asphalt, pavements, kerbs, plazas, plaster, stone, roofs, sand, rock and
+  grass, laid in world space (`surface.gdshader`).
+- **Buildings with real depth** (`facades.gd`, `building.gdshader`): close
+  by, piers, sills and lintels give every window its recess and shadow;
+  wrought-iron balconies, louvered shutters open, half-open or swung out,
+  air conditioners, satellite dishes, awnings; far away the same facade is
+  painted by the shader (both use one hash, so they agree on every window).
+  Shops with French and Arabic signs, roller shutters and lit windows at
+  night. Each city has its style: white and blue in Algiers, cream with
+  green shutters and arched windows in Oran, stone in Constantine, white
+  with red roofs in Béjaïa. Algiers' seafront has real arcades you can walk
+  under.
+- **Palms and trees** (`plants.gd`): Canary date palms and Washingtonias
+  with leaves that sway; cast-iron street lamps (`props.gd`); a sea that
+  reflects the sky; cars with shaped bodies, glossy paint and glass; Nemla
+  and people in soft fabric.
+- **Kept light for phones**: repeated things are MultiMeshes cut into
+  160 m cells (what is off screen is skipped); facade details only within
+  170 m; palms switch to a light version beyond 140 m; lamps beyond 230 m
+  are not drawn. About 0.4–0.7 million triangles per frame in the busiest
+  views. Needs a phone with Vulkan (most phones from 2018 on), 64-bit.
+
 ## What's in it
 
 - **Nemla in 3D, full body**, like the mascot costume: walks, runs, jumps,
@@ -76,7 +109,17 @@ The Android app is exported like De9De9 Adventure's (see
 | `scripts/world/` | The building kit, the sky and night, the city builder, the cities, the landmarks, traffic |
 | `scripts/actors/` | Nemla, the car, the camera, and the models of cars, the tram and people |
 | `scripts/ui/` | The HUD, touch controls, the minimap, the phone |
-| `tools/make_textures.py` | Draws the facades, shop fronts (French and Arabic signs), the Grande Poste and the ground |
+| `tools/make_textures.py` | Draws the older painted textures (Grande Poste front, arcades, logo) |
+| `tools/fetch_assets.py` | Downloads the CC0 photo textures and skies from Poly Haven |
+| `tools/prepare_assets.py` | Takes the sun out of the skies, saves them light for phones, writes `sky_photos.gd`; copies the materials |
+| `tools/make_details.py` | Draws the shop signs (French and Arabic), shutters, ironwork, AC units, awnings, doors |
+| `tools/make_plants.py` | Draws palm fronds, fans and bark, and the leaves of trees |
+| `tools/import_settings.py` | Godot import settings for all 3D textures (mipmaps, phone compression) |
+
+## Credits
+
+Photo textures and skies: [Poly Haven](https://polyhaven.com) (CC0), in
+`assets/real/`. Everything else is drawn by the tools above or built in code.
 
 To add a city: describe it in `cities.gd` (grid, coast, hills, landmarks,
 places, markers), add its plate code and name, and its landmarks to

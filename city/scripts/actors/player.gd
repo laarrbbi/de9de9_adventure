@@ -18,7 +18,7 @@ var _jump := false
 
 func _ready() -> void:
 	collision_layer = 4
-	collision_mask = 1 | 2
+	collision_mask = 1 | 2 | 8
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.45
@@ -29,7 +29,7 @@ func _ready() -> void:
 	model = NemlaModel.new()
 	add_child(model)
 	floor_snap_length = 0.4
-	floor_max_angle = deg_to_rad(46)
+	floor_max_angle = deg_to_rad(55)  # steps up kerbs (15 cm)
 
 
 func jump() -> void:
@@ -82,4 +82,4 @@ func leave() -> void:
 	car = null
 	visible = true
 	collision_layer = 4
-	collision_mask = 1 | 2
+	collision_mask = 1 | 2 | 8

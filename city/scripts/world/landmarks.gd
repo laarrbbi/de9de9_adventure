@@ -54,7 +54,7 @@ static func _label(n: Node3D, text: String, pos: Vector3, size := 220, color := 
 # corner towers and a central dome. At night: red along the top, green
 # on the towers.
 static func grande_poste(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
-	var white := Kit.color(WHITE)
+	var white := Kit.stone(WHITE)
 	Kit.box(n, Vector3(44, 22, 28), Vector3(0, 11, 0), white)
 	var front := MeshInstance3D.new()
 	var q := QuadMesh.new()
@@ -71,13 +71,13 @@ static func grande_poste(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
 	Kit.box(n, Vector3(36, 1.4, 1.0), Vector3(0, 22.6, -13.6), Kit.glow(RED, 3.0, WHITE), false)
 	_piece(n, "cyl", Vector3(0, 23.5, 2), Vector3(12, 3, 12), white)
 	_dome(n, Vector3(0, 25, 2), 12, 7.0, white)
-	Kit.box(n, Vector3(32, 0.6, 5), Vector3(0, 0.3, -16.5), Kit.color(Color("#e2dccf")))
+	Kit.box(n, Vector3(32, 0.6, 5), Vector3(0, 0.3, -16.5), Kit.stone(Color("#e2dccf")))
 
 
 # Maqam Echahid: three concrete palm leaves rising to 92 m, held by a
 # ring, on the hill above the city. Lit green, with red tops, at night.
 static func maqam(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
-	var concrete := Kit.color(CONCRETE)
+	var concrete := Kit.stone(CONCRETE)
 	Kit.box(n, Vector3(60, 6, 60), Vector3(0, 3, 0), concrete)
 	Kit.box(n, Vector3(24, 3, 10), Vector3(0, 1.5, -29), concrete)
 	var low := Kit.glow(GREEN, 2.2, CONCRETE)
@@ -134,8 +134,8 @@ static func _leaf(t0: float, t1: float) -> ArrayMesh:
 # Djamaa El Djazair: a courtyard of white arcades, the prayer hall with
 # its dome, and the minaret, the tallest in the world.
 static func djamaa(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
-	var white := Kit.color(WHITE)
-	var ivory := Kit.color(IVORY)
+	var white := Kit.stone(WHITE)
+	var ivory := Kit.stone(IVORY)
 	Kit.box(n, Vector3(170, 0.1, 160), Vector3(0, -0.02, 0), Kit.ground("plaza", 8), false)
 	var arcades := Kit.wall("arcades", Vector3(12, 10, 12))
 	Kit.box(n, Vector3(110, 10, 5), Vector3(0, 5, -50), arcades)
@@ -144,7 +144,7 @@ static func djamaa(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
 	Kit.box(n, Vector3(110, 24, 50), Vector3(0, 12, 48), white)
 	Kit.box(n, Vector3(100, 10, 1.0), Vector3(0, 5, 22.6), arcades, false)
 	_piece(n, "cyl", Vector3(0, 27, 48), Vector3(38, 6, 38), white)
-	_dome(n, Vector3(0, 30, 48), 38, 18.0, Kit.color(Color("#e8ece9")))
+	_dome(n, Vector3(0, 30, 48), 38, 18.0, Kit.stone(Color("#e8ece9")))
 	# the minaret
 	var mx := 72.0
 	var mz := -36.0
@@ -167,19 +167,19 @@ static func djamaa(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
 # El Aurassi: the long white hotel on the hill.
 static func aurassi(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
 	Kit.box(n, Vector3(150, 34, 24), Vector3(0, 17, 0), Kit.wall("facade_hotel", Vector3(6, 6.4, 6)))
-	Kit.box(n, Vector3(154, 2, 28), Vector3(0, 35, 0), Kit.color(WHITE))
-	Kit.box(n, Vector3(40, 8, 20), Vector3(0, 4, -20), Kit.color(WHITE))
+	Kit.box(n, Vector3(154, 2, 28), Vector3(0, 35, 0), Kit.stone(WHITE))
+	Kit.box(n, Vector3(40, 8, 20), Vector3(0, 4, -20), Kit.stone(WHITE))
 	for k in 8:
 		Kit.palm(b.batch, n.position + Vector3(-70 + k * 20, 0, -34).rotated(Vector3.UP, n.rotation.y), 10, k + 20)
 
 
 # Notre-Dame d'Afrique, on the hill above Bab El Oued.
 static func notre_dame(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
-	var stone := Kit.color(Color("#dcc8a6"))
+	var stone := Kit.stone(Color("#dcc8a6"))
 	var dome := Kit.color(Color("#9aa7aa"), 0.6)
 	Kit.box(n, Vector3(26, 18, 48), Vector3(0, 9, 0), stone)
 	for k in 6:
-		Kit.box(n, Vector3(26.2, 0.8, 48.2), Vector3(0, 3 + k * 2.6, 0), Kit.color(Color("#b89a6e")), false)
+		Kit.box(n, Vector3(26.2, 0.8, 48.2), Vector3(0, 3 + k * 2.6, 0), Kit.stone(Color("#b89a6e")), false)
 	_piece(n, "cyl", Vector3(0, 21, 4), Vector3(16, 6, 16), stone)
 	_dome(n, Vector3(0, 24, 4), 16, 10.0, dome)
 	Kit.box(n, Vector3(10, 34, 10), Vector3(0, 17, -26), stone)
@@ -203,13 +203,13 @@ static func port(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
 		for s in [-1, 1]:
 			Kit.box(n, Vector3(1.2, 26, 1.2), Vector3(x + s * 5, 13, 28), steel, false)
 			Kit.box(n, Vector3(1.2, 26, 1.2), Vector3(x + s * 5, 13, 38), steel, false)
-		Kit.box(n, Vector3(12, 3, 12), Vector3(x, 27, 33), Kit.color(Color("#f2f0ea")), false)
+		Kit.box(n, Vector3(12, 3, 12), Vector3(x, 27, 33), Kit.stone(Color("#f2f0ea")), false)
 		Kit.box(n, Vector3(2, 2, 44), Vector3(x, 28, 18), steel, false)
 
 
 # A station for the train between cities.
 static func station(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
-	var white := Kit.color(WHITE)
+	var white := Kit.stone(WHITE)
 	Kit.box(n, Vector3(44, 10, 16), Vector3(0, 5, 0), Kit.wall("arcades", Vector3(12, 10, 12)))
 	Kit.box(n, Vector3(46, 1.2, 18), Vector3(0, 10.6, 0), white)
 	Kit.box(n, Vector3(8, 22, 8), Vector3(-26, 11, 0), white)
@@ -219,28 +219,30 @@ static func station(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
 
 # Algiers's waterfront: a row of white buildings over tall arcades.
 static func front_row(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
+	# built in the city's own frame (the row is not turned): arcaded
+	# buildings side by side, each with its own height
 	var length: float = lm.length
 	var lot := 30.0
 	var k := 0
 	while k * lot < length:
-		var w := minf(lot, length - k * lot) - 1.0
-		var x := -length / 2 + k * lot + w / 2
-		var floors := b.rnd.randi_range(6, 8)
-		var h := floors * 3.2
-		Kit.box(n, Vector3(w, 6.4, 16), Vector3(x, 3.2, 0), Kit.wall("arcades", Vector3(12, 6.4, 12)))
-		Kit.box(n, Vector3(w, h - 6.4, 16), Vector3(x, 6.4 + (h - 6.4) / 2, 0), Kit.facade(lm.get("style", "alger")), false)
-		Kit.box(n, Vector3(w + 0.5, 0.6, 16.5), Vector3(x, h + 0.3, 0), Kit.color(Color("#e4e0d6")), false)
+		var near := Batch.new()
+		var w := minf(lot, length - k * lot)
+		var x0: float = lm.at[0] - length / 2 + k * lot
+		var street := [false, true, k == int(ceil(length / lot)) - 1, k == 0]
+		b._buildings += 2
+		Facades.arcade_building(b.batch, near, b, Rect2(x0, lm.at[1] - 8.0, w, 16.0), b.rnd.randi_range(6, 8), lm.get("style", "alger"), b._buildings, street)
+		near.build(b, CityBuilder.NEAR)
 		k += 1
 
 
 # A small mosque with a square minaret, in a neighbourhood.
 static func minaret(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
-	var white := Kit.color(WHITE)
+	var white := Kit.stone(WHITE)
 	Kit.box(n, Vector3(22, 9, 22), Vector3(0, 4.5, 0), white)
-	_dome(n, Vector3(0, 9, 0), 12, 6, Kit.color(Color("#3a8a6a")))
+	_dome(n, Vector3(0, 9, 0), 12, 6, Kit.stone(Color("#3a8a6a")))
 	Kit.box(n, Vector3(5, 30, 5), Vector3(9, 15, -9), white)
 	Kit.box(n, Vector3(6, 1, 6), Vector3(9, 26, -9), Kit.glow(GREEN, 2.0, WHITE), false)
-	_dome(n, Vector3(9, 30, -9), 5, 2.5, Kit.color(Color("#3a8a6a")))
+	_dome(n, Vector3(9, 30, -9), 5, 2.5, Kit.stone(Color("#3a8a6a")))
 
 
 # --- Oran ---------------------------------------------------------------------
@@ -248,14 +250,14 @@ static func minaret(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
 # stairs and two bronze lions.
 static func hotel_de_ville(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
 	var cream := Kit.wall("facade_oran", Vector3(6, 6.4, 6), Color("#fff6e6"))
-	var trim := Kit.color(Color("#efe2c4"))
+	var trim := Kit.stone(Color("#efe2c4"))
 	Kit.box(n, Vector3(52, 20, 26), Vector3(0, 10, 0), cream)
 	Kit.box(n, Vector3(54, 1.6, 28), Vector3(0, 20.8, 0), trim)
 	for s in [-1, 1]:
 		Kit.box(n, Vector3(9, 28, 9), Vector3(s * 26, 14, -9), cream)
 		Kit.box(n, Vector3(10, 1.5, 10), Vector3(s * 26, 28.5, -9), trim)
 		_piece(n, "cyl", Vector3(s * 26, 30.5, -9), Vector3(8, 3, 8), trim)
-		_dome(n, Vector3(s * 26, 32, -9), 8.4, 7.5, Kit.color(Color("#d7c39a")))
+		_dome(n, Vector3(s * 26, 32, -9), 8.4, 7.5, Kit.stone(Color("#d7c39a")))
 		Kit.box(n, Vector3(2.4, 2.4, 4), Vector3(s * 9, 2.6, -21), Kit.color(Color("#7a5a32"), 0.4, 0.6))
 		Kit.box(n, Vector3(3, 1.4, 5), Vector3(s * 9, 0.7, -21), trim)
 	Kit.box(n, Vector3(18, 16, 3), Vector3(0, 8, -14), trim)
@@ -267,11 +269,11 @@ static func hotel_de_ville(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
 # Santa Cruz: the fort and the chapel with its statue, on Murdjadjo above
 # the bay.
 static func santa_cruz(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
-	var stone := Kit.color(STONE)
+	var stone := Kit.stone(STONE)
 	for w in [[Vector3(60, 9, 3), Vector3(0, 4.5, -20)], [Vector3(60, 9, 3), Vector3(0, 4.5, 20)], [Vector3(3, 9, 40), Vector3(-30, 4.5, 0)], [Vector3(3, 9, 40), Vector3(30, 4.5, 0)]]:
 		Kit.box(n, w[0], w[1], stone)
-	Kit.box(n, Vector3(10, 12, 18), Vector3(-40, 6, 0), Kit.color(Color("#e9dfc9")))
-	Kit.box(n, Vector3(5, 22, 5), Vector3(-40, 11, -10), Kit.color(Color("#e9dfc9")))
+	Kit.box(n, Vector3(10, 12, 18), Vector3(-40, 6, 0), Kit.stone(Color("#e9dfc9")))
+	Kit.box(n, Vector3(5, 22, 5), Vector3(-40, 11, -10), Kit.stone(Color("#e9dfc9")))
 	_piece(n, "cyl", Vector3(-40, 24, -10), Vector3(1.4, 4, 1.4), Kit.glow(Color("#fff3d0"), 2.5, Color.WHITE))
 	_piece(n, "sphere", Vector3(-40, 26.6, -10), Vector3(1.4, 1.4, 1.4), Kit.glow(Color("#fff3d0"), 2.5, Color.WHITE))
 
@@ -290,7 +292,7 @@ static func towers(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
 
 # Place du 1er Novembre: the column with its statue, and a fountain.
 static func column(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
-	var stone := Kit.color(Color("#e7dcc4"))
+	var stone := Kit.stone(Color("#e7dcc4"))
 	Kit.box(n, Vector3(6, 4, 6), Vector3(0, 2, 0), stone)
 	_piece(n, "cyl", Vector3(0, 13, 0), Vector3(2.2, 18, 2.2), stone)
 	_piece(n, "sphere", Vector3(0, 23.2, 0), Vector3(2.4, 3.4, 2.4), Kit.color(Color("#c9a24a"), 0.3, 0.8))
@@ -305,7 +307,7 @@ static func column(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
 static func sidi_mcid(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
 	var span: float = b.gorge.width + 24
 	_deck(b, n, span)
-	var stone := Kit.color(STONE)
+	var stone := Kit.stone(STONE)
 	var cable := Kit.color(Color("#3a3f44"), 0.4, 0.7)
 	var ends := [-span / 2 - 2, span / 2 + 2]
 	for x in ends:
@@ -339,7 +341,7 @@ static func _along(p0: Vector3, p1: Vector3, thick: float) -> Basis:
 static func _deck(b: CityBuilder, n: Node3D, span: float) -> void:
 	Kit.box(n, Vector3(span + 8, 1.4, 10), Vector3(0, -0.7, 0), Kit.ground("asphalt", 6))
 	for s in [-1, 1]:
-		Kit.box(n, Vector3(span + 8, 1.2, 0.4), Vector3(0, 0.6, s * 5), Kit.color(Color("#e9e4d8")))
+		Kit.box(n, Vector3(span + 8, 1.2, 0.4), Vector3(0, 0.6, s * 5), Kit.stone(Color("#e9e4d8")))
 	b.roads.append({"a": Vector2(n.position.x - span / 2, n.position.z), "b": Vector2(n.position.x + span / 2, n.position.z), "w": 10})
 
 
@@ -348,7 +350,7 @@ static func _deck(b: CityBuilder, n: Node3D, span: float) -> void:
 static func sidi_rached(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
 	var span: float = b.gorge.width + 24
 	_deck(b, n, span)
-	var stone := Kit.color(Color("#bfa47f"))
+	var stone := Kit.stone(Color("#bfa47f"))
 	var depth: float = b.gorge.depth
 	for x in [-span / 2 + 6, -span / 4, span / 4, span / 2 - 6]:
 		Kit.box(n, Vector3(5, depth, 9), Vector3(x, -depth / 2 - 1, 0), stone, false)
@@ -362,10 +364,10 @@ static func sidi_rached(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
 
 # The Emir Abdelkader Mosque: twin minarets over 100 m and a great dome.
 static func emir_mosque(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
-	var pink := Kit.color(Color("#e8cfc0"))
+	var pink := Kit.stone(Color("#e8cfc0"))
 	Kit.box(n, Vector3(70, 22, 50), Vector3(0, 11, 8), pink)
 	_piece(n, "cyl", Vector3(0, 25, 8), Vector3(30, 6, 30), pink)
-	_dome(n, Vector3(0, 28, 8), 30, 16, Kit.color(Color("#a9c6bf")))
+	_dome(n, Vector3(0, 28, 8), 30, 16, Kit.stone(Color("#a9c6bf")))
 	for s in [-1, 1]:
 		var x: float = s * 38.0
 		var tower := CylinderMesh.new()
@@ -381,12 +383,12 @@ static func emir_mosque(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
 		Kit.add_collision(n, Vector3(6, 100, 6), Vector3(x, 50, -14))
 		for h in [40, 70, 92]:
 			_piece(n, "cyl", Vector3(x, h, -14), Vector3(8, 1.4, 8), Kit.glow(GREEN, 2.0, Color("#f2e6dc")))
-		_dome(n, Vector3(x, 100, -14), 5.2, 4, Kit.color(Color("#a9c6bf")))
+		_dome(n, Vector3(x, 100, -14), 5.2, 4, Kit.stone(Color("#a9c6bf")))
 
 
 # The war memorial: a triumphal arch on the edge of the cliff.
 static func monument(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
-	var stone := Kit.color(Color("#e2d6bf"))
+	var stone := Kit.stone(Color("#e2d6bf"))
 	for s in [-1, 1]:
 		Kit.box(n, Vector3(6, 18, 8), Vector3(s * 7, 9, 0), stone)
 	Kit.box(n, Vector3(22, 6, 8), Vector3(0, 21, 0), stone)
@@ -401,9 +403,9 @@ static func lighthouse(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
 	var rock := Kit.ground("rock", 8)
 	for k in 6:
 		_piece(n, "sphere", Vector3(b.rnd.randf_range(-20, 20), b.rnd.randf_range(-6, 6), b.rnd.randf_range(-20, 20)), Vector3(30, 40, 30) * b.rnd.randf_range(0.7, 1.2), rock)
-	_piece(n, "cyl", Vector3(0, 30, 0), Vector3(5, 18, 5), Kit.color(WHITE))
+	_piece(n, "cyl", Vector3(0, 30, 0), Vector3(5, 18, 5), Kit.stone(WHITE))
 	_piece(n, "cyl", Vector3(0, 40.5, 0), Vector3(4, 3, 4), Kit.glow(Color("#fff3b0"), 4.0, Color("#e8f2f4")))
-	_piece(n, "cone", Vector3(0, 43, 0), Vector3(4.6, 2, 4.6), Kit.color(Color("#c8343c")))
+	_piece(n, "cone", Vector3(0, 43, 0), Vector3(4.6, 2, 4.6), Kit.stone(Color("#c8343c")))
 	var beam := MeshInstance3D.new()
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.5
@@ -430,7 +432,7 @@ static func lighthouse(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
 
 # Bab El Bahr, the old sea gate by the port.
 static func gate(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
-	var stone := Kit.color(Color("#cdb48c"))
+	var stone := Kit.stone(Color("#cdb48c"))
 	for s in [-1, 1]:
 		Kit.box(n, Vector3(5, 12, 7), Vector3(s * 6, 6, 0), stone)
 	Kit.box(n, Vector3(17, 5, 7), Vector3(0, 12.5, 0), stone)
@@ -446,8 +448,8 @@ static func beach(b: CityBuilder, n: Node3D, lm: Dictionary) -> void:
 	var colors := [Color("#c8343c"), Color("#2f6fb0"), Color("#ffc93c"), Color("#3a8a5a")]
 	for k in int(length / 14):
 		var p := Vector3(-length / 2 + 8 + k * 14, -1.9, -12 + (k % 2) * 8)
-		_piece(n, "cyl", p + Vector3(0, 1.2, 0), Vector3(0.12, 2.4, 0.12), Kit.color(Color("#eeeeee")))
-		_piece(n, "cone", p + Vector3(0, 2.6, 0), Vector3(3.6, 0.9, 3.6), Kit.color(colors[k % colors.size()]))
+		_piece(n, "cyl", p + Vector3(0, 1.2, 0), Vector3(0.12, 2.4, 0.12), Kit.stone(Color("#eeeeee")))
+		_piece(n, "cone", p + Vector3(0, 2.6, 0), Vector3(3.6, 0.9, 3.6), Kit.stone(colors[k % colors.size()]))
 
 
 # A fishing boat on the water, blue and white like those in the ports.
@@ -458,10 +460,10 @@ static func boat(parent: Node3D, pos: Vector3, rnd: RandomNumberGenerator) -> vo
 	parent.add_child(n)
 	var hull: Color = [Color("#2f6fb0"), Color("#f4f2ec"), Color("#c8343c")][rnd.randi() % 3]
 	_piece(n, "box", Vector3(0, 0.6, 0), Vector3(3.2, 1.6, 9), Kit.color(hull, 0.6))
-	_piece(n, "box", Vector3(0, 1.5, 0), Vector3(3.3, 0.3, 9.1), Kit.color(Color("#f4f2ec")))
+	_piece(n, "box", Vector3(0, 1.5, 0), Vector3(3.3, 0.3, 9.1), Kit.stone(Color("#f4f2ec")))
 	_piece(n, "box", Vector3(0, 0.6, -5.2), Vector3(2.4, 1.6, 2.4), Kit.color(hull, 0.6), Vector3(0, PI / 4, 0))
-	_piece(n, "box", Vector3(0, 2.4, 1.5), Vector3(2, 1.8, 2.6), Kit.color(Color("#f4f2ec")))
-	_piece(n, "cyl", Vector3(0, 4, -1.5), Vector3(0.15, 5, 0.15), Kit.color(Color("#7a5a3a")))
+	_piece(n, "box", Vector3(0, 2.4, 1.5), Vector3(2, 1.8, 2.6), Kit.stone(Color("#f4f2ec")))
+	_piece(n, "cyl", Vector3(0, 4, -1.5), Vector3(0.15, 5, 0.15), Kit.stone(Color("#7a5a3a")))
 	var bob := n.create_tween().set_loops()
 	bob.tween_property(n, "position:y", pos.y + 0.25, 1.6 + rnd.randf()).set_trans(Tween.TRANS_SINE)
 	bob.tween_property(n, "position:y", pos.y - 0.1, 1.6 + rnd.randf()).set_trans(Tween.TRANS_SINE)

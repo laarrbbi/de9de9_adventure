@@ -22,8 +22,8 @@ var _time := 0.0
 
 func _ready() -> void:
 	scale = Vector3.ONE * SIZE
-	var fabric := Kit.color(MINT, 0.95)
-	var fabric_dark := Kit.color(MINT_DARK, 0.95)
+	var fabric := Kit.fabric(MINT)
+	var fabric_dark := Kit.fabric(MINT_DARK)
 	_body = _node(self, Vector3.ZERO)
 
 	for s in [-1, 1]:
@@ -54,15 +54,15 @@ func _ready() -> void:
 	_head = _node(_body, Vector3(0, 1.9, 0))
 	_part(_head, "sphere", Vector3(1.08, 0.88, 0.86), Vector3(0, 0.38, 0), fabric)
 	for s in [-1, 1]:
-		_part(_head, "sphere", Vector3(0.22, 0.28, 0.12), Vector3(s * 0.18, 0.46, -0.37), Kit.color(Color.WHITE, 0.4))
-		_part(_head, "sphere", Vector3(0.13, 0.16, 0.06), Vector3(s * 0.175, 0.44, -0.425), Kit.color(Color("#6b3a2a"), 0.4))
-		_part(_head, "sphere", Vector3(0.07, 0.09, 0.04), Vector3(s * 0.175, 0.44, -0.448), Kit.color(Color("#1b1f22"), 0.3))
+		_part(_head, "sphere", Vector3(0.22, 0.28, 0.12), Vector3(s * 0.18, 0.46, -0.37), Kit.color(Color.WHITE, 0.2))
+		_part(_head, "sphere", Vector3(0.13, 0.16, 0.06), Vector3(s * 0.175, 0.44, -0.425), Kit.color(Color("#6b3a2a"), 0.15))
+		_part(_head, "sphere", Vector3(0.07, 0.09, 0.04), Vector3(s * 0.175, 0.44, -0.448), Kit.color(Color("#1b1f22"), 0.1))
 		_part(_head, "sphere", Vector3(0.035, 0.035, 0.02), Vector3(s * 0.175 + 0.025, 0.47, -0.462), Kit.color(Color.WHITE, 0.2))
 		var brow := _part(_head, "box", Vector3(0.17, 0.03, 0.03), Vector3(s * 0.19, 0.63, -0.37), Kit.color(INK))
 		brow.rotation.z = s * -0.3
 		var lid := _part(_head, "box", Vector3(0.2, 0.025, 0.02), Vector3(s * 0.18, 0.58, -0.425), Kit.color(INK))
 		lid.rotation.z = s * -0.15
-	var mouth := _part(_head, "dome", Vector3(0.38, 0.34, 0.12), Vector3(0, 0.25, -0.375), Kit.color(Color("#d23a40"), 0.5))
+	var mouth := _part(_head, "dome", Vector3(0.38, 0.34, 0.12), Vector3(0, 0.25, -0.375), Kit.fabric(Color("#d23a40")))
 	mouth.rotation.z = PI
 	_part(_head, "sphere", Vector3(0.12, 0.05, 0.04), Vector3(0, 0.2, -0.43), Kit.color(Color("#a8262d"), 0.5))
 	for s in [-1, 1]:

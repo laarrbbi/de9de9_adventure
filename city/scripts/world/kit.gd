@@ -1,6 +1,6 @@
-# The building kit: materials, simple shapes, and the things a city repeats
-# (palms, street lamps, lights in Algeria's colours). Repeated things go
-# through a Batch, so a whole city's palms are one draw call.
+# The building kit: materials (photo materials, fabric, water, lights that
+# glow at night), simple shapes, and the things a city repeats (palms,
+# street lamps, the seafront railing). Repeated things go through a Batch.
 class_name Kit
 
 const TEX := "res://assets/textures/%s.png"
@@ -29,6 +29,39 @@ static func color(c: Color, rough := 0.9, metal := 0.0) -> StandardMaterial3D:
 		m.albedo_color = c
 		m.roughness = rough
 		m.metallic = metal
+		_mats[key] = m
+	return _mats[key]
+
+
+# Cloth: soft, matt, with a sheen at its edges and a fine fleece grain
+# (Nemla's costume, people's clothes).
+static func fabric(c: Color) -> StandardMaterial3D:
+	var key := "f" + c.to_html()
+	if not _mats.has(key):
+		if not _mats.has("fleece"):
+			var noise := FastNoiseLite.new()
+			noise.noise_type = FastNoiseLite.TYPE_CELLULAR
+			noise.frequency = 0.09
+			var t := NoiseTexture2D.new()
+			t.width = 256
+			t.height = 256
+			t.seamless = true
+			t.as_normal_map = true
+			t.bump_strength = 3.0
+			t.generate_mipmaps = true
+			t.noise = noise
+			_mats["fleece"] = t
+		var m := StandardMaterial3D.new()
+		m.albedo_color = c
+		m.roughness = 1.0
+		m.rim_enabled = true
+		m.rim = 0.3
+		m.rim_tint = 0.7
+		m.normal_enabled = true
+		m.normal_texture = _mats["fleece"]
+		m.normal_scale = 0.5
+		m.uv1_triplanar = true
+		m.uv1_scale = Vector3(3, 3, 3)
 		_mats[key] = m
 	return _mats[key]
 
@@ -93,12 +126,94 @@ static func facade(style: String) -> ShaderMaterial:
 	return wall("facade_" + style, Vector3(6, 6.4, 6))
 
 
-# Ground textures, a little darker than drawn so sunny pavements don't glare.
-const GROUND_TINT := {"plaza": Color(0.8, 0.79, 0.77), "sidewalk": Color(0.84, 0.83, 0.81), "concrete": Color(0.82, 0.81, 0.79), "sand": Color(0.92, 0.9, 0.86)}
+# Photo materials (assets/real, from Poly Haven): how many metres one repeat
+# of each covers, and how it is tinted.
+const REAL := {
+	"asphalt": [3.5, Color(0.92, 0.92, 0.92)],
+	"sidewalk": [2.6, Color(1.0, 0.98, 0.95)],
+	"promenade": [2.6, Color(1.0, 0.97, 0.93)],
+	"plaza": [3.2, Color(1.0, 0.98, 0.95)],
+	"plaza_dark": [3.0, Color.WHITE],
+	"tiles": [2.4, Color.WHITE],
+	"cobble": [2.2, Color.WHITE],
+	"concrete": [3.0, Color(0.95, 0.94, 0.92)],
+	"plaster": [3.0, Color.WHITE],
+	"plaster_dirty": [3.0, Color.WHITE],
+	"stucco": [3.0, Color.WHITE],
+	"whitewash": [3.0, Color.WHITE],
+	"sandstone": [2.6, Color.WHITE],
+	"stone_bricks": [2.4, Color.WHITE],
+	"roof_tiles": [2.4, Color.WHITE],
+	"sand": [3.0, Color.WHITE],
+	"rock": [7.0, Color(0.95, 0.9, 0.85)],
+	"rock_dark": [6.0, Color.WHITE],
+	"grass": [3.0, Color(0.74, 0.98, 0.58)],
+}
+# The old names of the ground textures, and the photo material each became.
+const GROUND := {"asphalt": "asphalt", "sidewalk": "sidewalk", "plaza": "plaza", "concrete": "concrete",
+		"sand": "sand", "rock": "rock", "grass": "grass", "cobble": "cobble"}
+static var _surface_shader: Shader
 
 
-static func ground(name: String, tile := 4.0) -> StandardMaterial3D:
-	return world("ground_" + name, Vector3(tile, tile, tile), false, GROUND_TINT.get(name, Color.WHITE))
+# A photo material laid in world space (surface.gdshader). `tint` multiplies
+# its colour; `grime` darkens walls towards the ground of each floor.
+static func surface(name: String, tint := Color.WHITE, grime := 0.0) -> ShaderMaterial:
+	var key := "r%s|%s|%s" % [name, tint.to_html(), grime]
+	if not _mats.has(key):
+		if _surface_shader == null:
+			_surface_shader = load("res://scripts/world/surface.gdshader")
+		var spec: Array = REAL[name]
+		var m := ShaderMaterial.new()
+		m.shader = _surface_shader
+		m.set_shader_parameter("albedo_tex", load("res://assets/real/%s_diff.jpg" % name))
+		m.set_shader_parameter("normal_tex", load("res://assets/real/%s_nor.jpg" % name))
+		m.set_shader_parameter("arm_tex", load("res://assets/real/%s_arm.jpg" % name))
+		m.set_shader_parameter("tile", spec[0])
+		m.set_shader_parameter("tint", (spec[1] as Color) * tint)
+		m.set_shader_parameter("grime", grime)
+		_mats[key] = m
+	return _mats[key]
+
+
+# Water (sea.gdshader), with its ripples: a seamless noise turned into a
+# normal map, made once.
+static func water(river := false) -> ShaderMaterial:
+	var key := "water%s" % river
+	if not _mats.has(key):
+		if not _mats.has("waves"):
+			var noise := FastNoiseLite.new()
+			noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+			noise.frequency = 0.012
+			noise.fractal_octaves = 4
+			var t := NoiseTexture2D.new()
+			t.width = 512
+			t.height = 512
+			t.seamless = true
+			t.as_normal_map = true
+			t.bump_strength = 6.0
+			t.generate_mipmaps = true
+			t.noise = noise
+			_mats["waves"] = t
+		var m := ShaderMaterial.new()
+		m.shader = load("res://scripts/world/sea.gdshader")
+		m.set_shader_parameter("waves", _mats["waves"])
+		if river:
+			m.set_shader_parameter("deep", Color(0.04, 0.08, 0.06))
+			m.set_shader_parameter("shallow", Color(0.12, 0.16, 0.1))
+			m.set_shader_parameter("speed", 2.5)
+		_mats[key] = m
+	return _mats[key]
+
+
+# A monument's painted plaster or stone, in colour c (light colours read as
+# plaster, the photo texture's grain and wear tinted to c).
+static func stone(c: Color) -> ShaderMaterial:
+	return surface("plaster", Color(c.r * 1.08, c.g * 1.08, c.b * 1.08))
+
+
+# The ground: streets, pavements, plazas, sand, rock and grass.
+static func ground(name: String, _tile := 4.0) -> ShaderMaterial:
+	return surface(GROUND.get(name, name))
 
 
 # A picture on one face (the Grande Poste's front, the logo).
@@ -146,14 +261,6 @@ static func mesh(kind: String) -> Mesh:
 			c.radial_segments = 12
 			c.rings = 1
 			m = c
-		"trunk":
-			var c := CylinderMesh.new()
-			c.top_radius = 0.32
-			c.bottom_radius = 0.5
-			c.height = 1.0
-			c.radial_segments = 7
-			c.rings = 4
-			m = c
 		"sphere":
 			var s := SphereMesh.new()
 			s.radius = 0.5
@@ -169,8 +276,6 @@ static func mesh(kind: String) -> Mesh:
 			s.radial_segments = 20
 			s.rings = 6
 			m = s
-		"frond":
-			m = _frond()
 		"plane":
 			var p := PlaneMesh.new()
 			p.size = Vector2(1, 1)
@@ -181,46 +286,6 @@ static func mesh(kind: String) -> Mesh:
 			m = q
 	_meshes[kind] = m
 	return m
-
-
-# A palm frond: a long leaf that arches out and droops, with a crease.
-static func _frond() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var steps := 8
-	var length := 1.0
-	var pts := []
-	for i in steps + 1:
-		var t := float(i) / steps
-		var x := t * length
-		var y := 0.35 * sin(t * PI * 0.8) - 0.55 * t * t
-		var w := 0.16 * sin(t * PI) + 0.02
-		pts.append([Vector3(x, y, 0), w])
-	for i in steps:
-		var a: Vector3 = pts[i][0]
-		var b: Vector3 = pts[i + 1][0]
-		var wa: float = pts[i][1]
-		var wb: float = pts[i + 1][1]
-		var la := a + Vector3(0, -0.05, -wa)
-		var ra := a + Vector3(0, -0.05, wa)
-		var lb := b + Vector3(0, -0.05, -wb)
-		var rb := b + Vector3(0, -0.05, wb)
-		for tri in [[a, la, lb], [a, lb, b], [a, b, rb], [a, rb, ra]]:
-			for v in tri:
-				st.set_color(Color("#3f8a3c").lerp(Color("#6fae4a"), v.x))
-				st.add_vertex(v)
-	st.generate_normals()
-	return st.commit()
-
-
-static func frond_material() -> StandardMaterial3D:
-	if not _mats.has("frond"):
-		var m := StandardMaterial3D.new()
-		m.vertex_color_use_as_albedo = true
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.roughness = 0.8
-		_mats["frond"] = m
-	return _mats["frond"]
 
 
 # A solid box, with collision unless `solid` is false.
@@ -268,25 +333,35 @@ static func at(pos: Vector3, scale := Vector3.ONE, yaw := 0.0, tilt := Vector3.Z
 
 
 # --- Things a city repeats, added to a batch ---------------------------------
+const PALM_NEAR := 140.0  # closer than this, palms are drawn in full
+const LAMP_FAR := 230.0   # lamps further than this are not drawn
+
+
+# A palm (plants.gd): a Canary date palm, or (two in five) a tall
+# Washingtonia; `height` is the date palm's height, the Washingtonia stands
+# a third taller.
 static func palm(batch: Batch, pos: Vector3, height := 9.0, seed := 0) -> void:
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = seed
-	var lean := Vector3(rnd.randf_range(-0.06, 0.06), 0, rnd.randf_range(-0.06, 0.06))
-	batch.add("trunk", mesh("trunk"), color(Color("#8a6a4a")), at(pos + Vector3(0, height / 2, 0), Vector3(0.55, height, 0.55), 0, lean))
-	var top := pos + Vector3(lean.z * -height, height, lean.x * height)
-	for i in 10:
-		var yaw := TAU * i / 10.0 + rnd.randf() * 0.3
-		var size := rnd.randf_range(3.6, 4.6)
-		batch.add("frond", mesh("frond"), frond_material(), Transform3D(Basis.from_euler(Vector3(0, yaw, rnd.randf_range(-0.15, 0.25))).scaled(Vector3(size, size, size)), top))
+	var fan := posmod(seed, 5) < 2
+	var kind := "fan" if fan else "date"
+	var variant := posmod(seed, 3)
+	var size := height * (1.35 / Plants.FAN_HEIGHT if fan else 1.0 / Plants.DATE_HEIGHT) * rnd.randf_range(0.92, 1.08)
+	var basis := Basis(Vector3.UP, rnd.randf() * TAU).scaled(Vector3.ONE * size)
+	var key := kind + str(variant)
+	batch.add("palm_" + key, Plants.palm(kind, variant), null, Transform3D(basis, pos))
+	batch.add("palmlow_" + key, Plants.palm(kind, variant, true), null, Transform3D(basis, pos))
+	batch.set_range("palm_" + key, 0.0, PALM_NEAR)
+	batch.set_range("palmlow_" + key, PALM_NEAR, 0.0)
 
 
 # A street lamp with a warm globe; `color` for the front de mer's flag lights.
 static func lamp(batch: Batch, pos: Vector3, yaw := 0.0, light := Color("#ffd28a")) -> void:
-	batch.add("pole", mesh("cyl"), color(Color("#2f3438"), 0.5, 0.6), at(pos + Vector3(0, 3, 0), Vector3(0.16, 6, 0.16)))
-	var arm := Vector3(sin(yaw), 0, cos(yaw)) * 0.9
-	batch.add("pole", mesh("cyl"), color(Color("#2f3438"), 0.5, 0.6), Transform3D(Basis.from_euler(Vector3(PI / 2, yaw, 0)).scaled(Vector3(0.1, 1.8, 0.1)), pos + Vector3(0, 6, 0)))
-	batch.add("bulb" + light.to_html(), mesh("sphere"), glow(light, 3.0, Color("#f6efe0")), at(pos + Vector3(0, 5.85, 0) + arm, Vector3(0.45, 0.45, 0.45)))
-	batch.add("pool" + light.to_html(), mesh("plane"), pool_material(light * 0.55), at(pos + arm + Vector3(0, 0.04, 0), Vector3(11, 1, 11)))
+	var arm := Vector3(sin(yaw), 0, cos(yaw)) * 1.0
+	batch.add("lamp" + light.to_html(), Props.lamp(light), null, Transform3D(Basis(Vector3.UP, yaw - PI / 2), pos))
+	batch.add("pool" + light.to_html(), mesh("plane"), pool_material(light * 0.55), at(pos + arm + Vector3(0, 0.2, 0), Vector3(11, 1, 11)))
+	batch.set_range("lamp" + light.to_html(), 0.0, LAMP_FAR)
+	batch.set_range("pool" + light.to_html(), 0.0, LAMP_FAR)
 
 
 # A soft pool of light on the ground, shown at night under lamps.

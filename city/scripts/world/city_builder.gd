@@ -6,6 +6,8 @@ class_name CityBuilder
 extends Node3D
 
 const FLOOR := 3.2
+const NEAR := 170.0  # how close the camera must be for a block's fine details
+const CELL := 160.0  # the city's repeated things are drawn in cells this big
 
 var city: Dictionary
 var batch := Batch.new()
@@ -22,6 +24,8 @@ var spawn_yaw := 0.0
 var bounds := Rect2()
 var gorge := {}
 var rnd := RandomNumberGenerator.new()
+var _buildings := 0
+var hills_near := Batch.new()  # hill houses have no close-up details: never filled
 
 
 func build(data: Dictionary) -> void:
@@ -35,6 +39,7 @@ func build(data: Dictionary) -> void:
 	_ground()
 	for hill in hills:
 		_hill(hill)
+	hills_near.build(self, NEAR)
 	_grid()
 	if data.has("coast"):
 		_coast(data.coast)
@@ -48,7 +53,7 @@ func build(data: Dictionary) -> void:
 		markers.append({"kind": m.kind, "id": m.id, "pos": Vector3(m.at[0], height_at(m.at[0], m.at[1]), m.at[1])})
 	spawn = Vector3(data.spawn[0], height_at(data.spawn[0], data.spawn[1]) + 0.5, data.spawn[1])
 	spawn_yaw = data.get("spawn_yaw", 0.0)
-	batch.build(self)
+	batch.build(self, 0.0, true, CELL)
 	_walls()
 
 
@@ -161,35 +166,65 @@ func _road(a: Vector2, b: Vector2, width: float, mat: Material) -> void:
 
 
 func _sidewalk(r: Rect2) -> void:
-	Kit.box(self, Vector3(r.size.x, 0.1, r.size.y), Vector3(r.get_center().x, -0.03, r.get_center().y), Kit.ground("sidewalk", 4), false)
+	# the pavement stands 15 cm above the road, edged with a stone kerb;
+	# people step up onto it, cars ride over it
+	var c := r.get_center()
+	var pave := Kit.box(self, Vector3(r.size.x - 0.4, 0.2, r.size.y - 0.4), Vector3(c.x, 0.05, c.y), Kit.ground("sidewalk", 4), false)
+	pave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for side in [[Vector3(r.size.x, 0.22, 0.25), Vector3(c.x, 0.04, r.position.y + 0.12)], [Vector3(r.size.x, 0.22, 0.25), Vector3(c.x, 0.04, r.end.y - 0.12)],
+			[Vector3(0.25, 0.22, r.size.y), Vector3(r.position.x + 0.12, 0.04, c.y)], [Vector3(0.25, 0.22, r.size.y), Vector3(r.end.x - 0.12, 0.04, c.y)]]:
+		batch.add("kerb", Kit.mesh("box"), Kit.surface("concrete", Color(1.08, 1.06, 1.02)), Transform3D(Basis.from_scale(side[0]), side[1]))
+	_step(Vector3(r.size.x, 0.2, r.size.y), Vector3(c.x, 0.05, c.y))
 	# street lamps at the block's corners and along its long sides
 	var lamp_color: Color = city.get("lamp", Color("#ffd28a"))
-	for c in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
-		var inward: Vector2 = (r.get_center() - c).normalized()
-		var p: Vector2 = c + inward * 1.2
+	for corner in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+		var inward: Vector2 = (r.get_center() - corner).normalized()
+		var p: Vector2 = corner + inward * 1.2
 		Kit.lamp(batch, Vector3(p.x, 0, p.y), atan2(-inward.x, -inward.y), lamp_color)
 
 
-# A block of buildings: four lots around the edges, with narrow gaps,
-# each with shops on the ground floor and its own height and style.
+# Something people walk up onto but cars drive over (collision layer 4,
+# which only people meet).
+func _step(size: Vector3, pos: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = 8
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = size
+	shape.shape = b
+	body.add_child(shape)
+	body.position = pos
+	add_child(body)
+
+
+# A block of buildings: four lots side by side, each with its own height and
+# style, making one continuous street wall, shops on the ground floor. Their
+# close-up details come in as one batch for the block.
 func _block(r: Rect2) -> void:
 	var inner := r.grow(-3.0)
 	var half := inner.size / 2
+	var near := Batch.new()
 	for lot in [Rect2(inner.position, half), Rect2(inner.position + Vector2(half.x, 0), half),
 			Rect2(inner.position + Vector2(0, half.y), half), Rect2(inner.position + half, half)]:
-		building(lot.grow(-0.8), rnd.randi_range(city.floors[0], city.floors[1]))
+		var street := [is_equal_approx(lot.end.y, inner.end.y), is_equal_approx(lot.position.y, inner.position.y),
+				is_equal_approx(lot.end.x, inner.end.x), is_equal_approx(lot.position.x, inner.position.x)]
+		building(lot.grow(-0.05), rnd.randi_range(city.floors[0], city.floors[1]), "", 0.0, street, near)
+	near.build(self, NEAR)
 
 
-func building(lot: Rect2, floors: int, style := "", base_y := 0.0) -> void:
+# One building (see facades.gd). Returns its height.
+func building(lot: Rect2, floors: int, style := "", base_y := 0.0, street := [true, true, true, true], near: Batch = null) -> float:
 	if style == "":
 		style = _pick_style()
-	var c := lot.get_center()
-	var h := floors * FLOOR
-	var shop: String = city.get("shops", "light")
-	batch.add("shop_" + shop, Kit.mesh("box"), Kit.wall("shops_" + shop, Vector3(12, 3.2, 12)), Kit.at(Vector3(c.x, base_y + FLOOR / 2, c.y), Vector3(lot.size.x, FLOOR, lot.size.y)))
-	batch.add("fac_" + style, Kit.mesh("box"), Kit.wall("facade_" + style, Vector3(6, 6.4, 6)), Kit.at(Vector3(c.x, base_y + FLOOR + (h - FLOOR) / 2, c.y), Vector3(lot.size.x, h - FLOOR, lot.size.y)))
-	_roof(Vector3(c.x, base_y + h, c.y), lot.size)
-	Kit.add_collision(self, Vector3(lot.size.x, h, lot.size.y), Vector3(c.x, base_y + h / 2, c.y))
+	var own := near == null
+	if own:
+		near = Batch.new()
+	_buildings += 1
+	var h := Facades.building(batch, near, self, lot, floors, style, _buildings, street, base_y, city.get("tiles", false))
+	if own:
+		near.build(self, NEAR)
+	return h
 
 
 func _pick_style() -> String:
@@ -203,22 +238,6 @@ func _pick_style() -> String:
 		if x <= 0:
 			return s
 	return styles.keys()[0]
-
-
-# A flat roof with a parapet, water tanks and satellite dishes, as on
-# Algerian rooftops (or red tiles, in Béjaïa).
-func _roof(top: Vector3, size: Vector2) -> void:
-	var roof: Color = city.get("roof", Color("#e4e0d6"))
-	if city.get("tiles", false):
-		batch.add("roof_tiles", Kit.mesh("box"), Kit.color(Color("#b5523a"), 0.85), Kit.at(top + Vector3(0, 0.9, 0), Vector3(size.x + 0.6, 1.8, size.y + 0.6)))
-		return
-	batch.add("roof", Kit.mesh("box"), Kit.color(roof), Kit.at(top + Vector3(0, 0.3, 0), Vector3(size.x + 0.5, 0.6, size.y + 0.5)))
-	for k in rnd.randi_range(1, 3):
-		var p := top + Vector3(rnd.randf_range(-size.x, size.x) * 0.35, 1.2, rnd.randf_range(-size.y, size.y) * 0.35)
-		if rnd.randf() < 0.6:
-			batch.add("tank", Kit.mesh("cyl"), Kit.color(Color("#f4f4f2") if rnd.randf() < 0.5 else Color("#3d7fb8"), 0.6), Kit.at(p, Vector3(1.4, 1.6, 1.4)))
-		else:
-			batch.add("dish", Kit.mesh("sphere"), Kit.color(Color("#eceae4"), 0.5), Kit.at(p, Vector3(1.4, 1.4, 0.3), rnd.randf() * TAU))
 
 
 func _plaza(r: Rect2) -> void:
@@ -243,8 +262,8 @@ func _park(r: Rect2) -> void:
 
 
 func tree(p: Vector3, h: float) -> void:
-	batch.add("tree_trunk", Kit.mesh("cyl"), Kit.color(Color("#7a5a3a")), Kit.at(p + Vector3(0, h * 0.35, 0), Vector3(0.4, h * 0.7, 0.4)))
-	batch.add("tree_top", Kit.mesh("sphere"), Kit.color(Color("#4f8a3c"), 0.95), Kit.at(p + Vector3(0, h * 0.8, 0), Vector3(h * 0.7, h * 0.6, h * 0.7)))
+	var v := rnd.randi() % 3
+	batch.add("tree%d" % v, Plants.tree(v), null, Transform3D(Basis(Vector3.UP, rnd.randf() * TAU).scaled(Vector3.ONE * h / 6.0), p))
 
 
 # A closed loop around a rectangle. With `drive`, it runs clockwise on the
@@ -339,11 +358,10 @@ func _hill(hill: Dictionary) -> void:
 		var a := rnd.randf_range(hill.get("arc", [0.0, TAU])[0], hill.get("arc", [0.0, TAU])[1])
 		var d := rnd.randf_range(0.25, 0.92) * r
 		var p := Vector3(cx + cos(a) * d, 0, cz + sin(a) * d)
-		p.y = height_at(p.x, p.z) - 1.0
-		var s := Vector3(rnd.randf_range(5, 10), rnd.randf_range(5, 11), rnd.randf_range(5, 10))
-		batch.add("hillhouse_" + hill.get("house_style", "casbah"), Kit.mesh("box"), Kit.wall("facade_" + hill.get("house_style", "casbah"), Vector3(6, 6.4, 6)), Kit.at(p + Vector3(0, s.y / 2, 0), s, rnd.randf() * 0.3))
-		if city.get("tiles", false):
-			batch.add("roof_tiles", Kit.mesh("box"), Kit.color(Color("#b5523a"), 0.85), Kit.at(p + Vector3(0, s.y + 0.5, 0), Vector3(s.x + 0.4, 1.0, s.z + 0.4)))
+		var size := Vector2(rnd.randf_range(6, 11), rnd.randf_range(6, 11))
+		var low := minf(minf(height_at(p.x - size.x / 2, p.z - size.y / 2), height_at(p.x + size.x / 2, p.z - size.y / 2)),
+				minf(height_at(p.x - size.x / 2, p.z + size.y / 2), height_at(p.x + size.x / 2, p.z + size.y / 2)))
+		building(Rect2(Vector2(p.x, p.z) - size / 2, size), rnd.randi_range(1, 3), hill.get("house_style", "casbah"), low - 0.5, [false, false, false, false], hills_near)
 
 
 func _coast(c: Dictionary) -> void:
@@ -371,9 +389,7 @@ func _coast(c: Dictionary) -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(5000, 2600)
 	sea.mesh = plane
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://scripts/world/sea.gdshader")
-	sea.material_override = mat
+	sea.material_override = Kit.water()
 	sea.position = Vector3(mid, -drop + 0.4, z - 1300)
 	add_child(sea)
 	for pier in c.get("piers", []):
@@ -405,9 +421,7 @@ func _gorge() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(w, b.size.y)
 	river.mesh = plane
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://scripts/world/sea.gdshader")
-	river.material_override = mat
+	river.material_override = Kit.water(true)
 	river.position = Vector3(gx, -depth + 4, b.get_center().y)
 	add_child(river)
 	Kit.box(self, Vector3(w, 2, b.size.y), Vector3(gx, -depth + 2, b.get_center().y), rock)
