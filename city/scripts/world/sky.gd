@@ -16,6 +16,8 @@ var sun: DirectionalLight3D
 var env: Environment
 var sky_mat: ShaderMaterial
 var _night := -1.0
+# How dark it is now (0 day, 1 night), for anything that lights up at night.
+static var dark := 0.0
 var _shown := {}  # what the sky shows now, to update it only when it changes
 var _textures := {}
 
@@ -23,8 +25,8 @@ var _textures := {}
 # colour and strength. Between two moments everything is mixed. Below the
 # horizon the light is the moon's.
 const MOMENTS := [
-	[0.0, "night", -40.0, Color("#9db4ff"), 0.16],
-	[5.2, "night", -18.0, Color("#9db4ff"), 0.16],
+	[0.0, "night", -40.0, Color("#9db4ff"), 0.32],
+	[5.2, "night", -18.0, Color("#9db4ff"), 0.32],
 	[6.4, "dusk", -3.0, Color("#b08aa0"), 0.0],
 	[7.3, "sunset", 6.0, Color("#ff9a55"), 1.3],
 	[8.7, "morning", 20.0, Color("#ffdcb4"), 2.6],
@@ -33,8 +35,8 @@ const MOMENTS := [
 	[16.6, "late", 19.0, Color("#ffd29c"), 2.6],
 	[18.2, "sunset", 6.0, Color("#ff9a55"), 1.4],
 	[19.1, "dusk", -3.0, Color("#b08aa0"), 0.0],
-	[20.3, "night", -18.0, Color("#9db4ff"), 0.16],
-	[24.0, "night", -40.0, Color("#9db4ff"), 0.16],
+	[20.3, "night", -18.0, Color("#9db4ff"), 0.32],
+	[24.0, "night", -40.0, Color("#9db4ff"), 0.32],
 ]
 # Where the moon shines from (towards the moon): low in the east-south-east,
 # where the night photo's moon was.
@@ -58,14 +60,14 @@ func _ready() -> void:
 	env.tonemap_exposure = 1.0
 	env.tonemap_white = 12.0
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.12
-	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.2
+	env.adjustment_contrast = 1.1
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_density = 0.0012
 	env.fog_aerial_perspective = 0.5
 	env.fog_sky_affect = 0.0
-	env.fog_sun_scatter = 0.12
+	env.fog_sun_scatter = 0.05
 	env.glow_enabled = true
 	env.glow_intensity = 0.5
 	env.glow_strength = 1.0
@@ -145,12 +147,13 @@ func apply() -> void:
 	sun.shadow_enabled = energy > 0.05
 	RenderingServer.global_shader_parameter_set("sun_dir", to_light.normalized())
 	var d := darkness()
+	dark = d
 	_show_sky(a[1], b[1], t, to_sun)
 	var horizon: Color = (SkyPhotos.SKIES[a[1]].horizon as Color).lerp(SkyPhotos.SKIES[b[1]].horizon, t)
 	env.fog_light_color = Color(horizon.r, horizon.g, horizon.b) * 0.35
 	env.fog_light_energy = 1.0
-	env.fog_density = lerpf(0.0007, 0.0012, d)
-	env.tonemap_exposure = lerpf(0.78, 1.25, d)
+	env.fog_density = lerpf(0.00038, 0.0006, d)
+	env.tonemap_exposure = lerpf(0.78, 1.7, d)
 	if absf(d - _night) > 0.005:
 		_night = d
 		RenderingServer.global_shader_parameter_set("night", d)

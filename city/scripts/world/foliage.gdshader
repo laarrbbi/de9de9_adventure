@@ -28,6 +28,6 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ALBEDO = c.rgb * tint.rgb * shade * COLOR.rgb;
 	ROUGHNESS = 0.7;
-	SPECULAR = 0.35;
-	BACKLIGHT = c.rgb * 0.45;
+	SPECULAR = 0.15;
+	BACKLIGHT = c.rgb * 0.25;
 }

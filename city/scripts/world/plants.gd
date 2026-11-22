@@ -50,8 +50,8 @@ static func skirt_material() -> StandardMaterial3D:
 # A broad-leaved tree (ficus, plane, olive...) about 6 m tall: a trunk that
 # forks, and a crown of crossed cards of leaves whose light comes from the
 # crown's centre outwards, so it reads as one round mass of leaves.
-static func tree(variant: int) -> ArrayMesh:
-	var key := "tree%d" % variant
+static func tree(variant: int, low := false) -> ArrayMesh:
+	var key := "tree%d%s" % [variant, "low" if low else ""]
 	if _meshes.has(key):
 		return _meshes[key]
 	var rnd := RandomNumberGenerator.new()
@@ -59,19 +59,22 @@ static func tree(variant: int) -> ArrayMesh:
 	var wood := SurfaceTool.new()
 	wood.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var crown := Vector3(rnd.randf_range(-0.3, 0.3), rnd.randf_range(4.4, 5.2), rnd.randf_range(-0.3, 0.3))
-	Props._tube(wood, [Vector3.ZERO, Vector3(0, 1.6, 0), crown * 0.6 + Vector3(0, 0.6, 0), crown], 0.2, 7)
-	for k in 3:
-		var a := TAU * k / 3 + rnd.randf()
-		Props._tube(wood, [Vector3(0, 1.8, 0), crown + Vector3(cos(a), -0.4, sin(a)) * 1.4], 0.09, 5)
+	if low:
+		Props._tube(wood, [Vector3.ZERO, crown], 0.18, 4)
+	else:
+		Props._tube(wood, [Vector3.ZERO, Vector3(0, 1.6, 0), crown * 0.6 + Vector3(0, 0.6, 0), crown], 0.2, 7)
+		for k in 3:
+			var a := TAU * k / 3 + rnd.randf()
+			Props._tube(wood, [Vector3(0, 1.8, 0), crown + Vector3(cos(a), -0.4, sin(a)) * 1.4], 0.09, 5)
 	var mesh := wood.commit()
 	mesh.surface_set_material(0, Kit.color(Color("#5e4a3a"), 0.95))
 	var leaves := SurfaceTool.new()
 	leaves.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var radius := Vector3(2.6, 2.0, 2.6) * rnd.randf_range(0.9, 1.15)
-	for i in 16:
-		var c := crown + Vector3(rnd.randf_range(-1, 1), rnd.randf_range(-0.7, 0.9), rnd.randf_range(-1, 1)) * radius * 0.55
+	for i in (5 if low else 16):
+		var c := crown + Vector3(rnd.randf_range(-1, 1), rnd.randf_range(-0.7, 0.9), rnd.randf_range(-1, 1)) * radius * (0.3 if low else 0.55)
 		var b := Basis.from_euler(Vector3(rnd.randf_range(-1.2, 1.2), rnd.randf() * TAU, rnd.randf_range(-0.6, 0.6)))
-		var size := rnd.randf_range(2.6, 3.6)
+		var size := rnd.randf_range(2.6, 3.6) * (1.5 if low else 1.0)
 		var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
 		var verts := []
 		for q in corners:
@@ -101,8 +104,8 @@ static func palm(kind: String, variant: int, low := false) -> ArrayMesh:
 
 # A trunk: a tube that tapers and leans a little, wrapped in bark.
 static func _trunk(st: SurfaceTool, rnd: RandomNumberGenerator, height: float, r0: float, r1: float, lean: Vector2, low := false) -> Vector3:
-	var rings := 4 if low else 12
-	var sides := 6 if low else 10
+	var rings := 2 if low else 12
+	var sides := 5 if low else 10
 	var top := Vector3.ZERO
 	var pts := []
 	for j in rings + 1:
@@ -167,12 +170,12 @@ static func _date_palm(rnd: RandomNumberGenerator, low := false) -> ArrayMesh:
 	var top := _trunk(trunk, rnd, h, 0.42, 0.36, Vector2(rnd.randf_range(-0.05, 0.05), rnd.randf_range(-0.05, 0.05)), low)
 	var leaves := SurfaceTool.new()
 	leaves.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var count := 14 if low else 26
+	var count := 10 if low else 26
 	for i in count:
 		var layer := float(i % 3)
 		var yaw := TAU * i / count + rnd.randf_range(-0.12, 0.12) + layer * 0.7
 		var rise := deg_to_rad(lerpf(62.0, -12.0, layer / 2.0) + rnd.randf_range(-8, 8))
-		_frond(leaves, top + Vector3(0, 0.1 - layer * 0.25, 0), yaw, rise, rnd.randf_range(3.6, 4.6), rnd.randf_range(0.5, 0.8), 0.7 if low else 0.62, 3 if low else 7)
+		_frond(leaves, top + Vector3(0, 0.1 - layer * 0.25, 0), yaw, rise, rnd.randf_range(3.6, 4.6), rnd.randf_range(0.5, 0.8), 0.8 if low else 0.62, 2 if low else 7)
 	var mesh := trunk.commit()
 	mesh.surface_set_material(0, bark_material())
 	leaves.commit(mesh)

@@ -34,9 +34,14 @@ const STYLES := {
 		"shutter": [Color("#2f6fb0")], "frame": Color("#6a4a2a"), "balcony": "none", "small": true, "shops": false},
 	"glass": {"wall": "concrete", "tints": [Color("#c6ccd2"), Color("#d4d8dc")], "shutter": [Color("#888888")],
 		"frame": Color("#8f989f"), "balcony": "none", "modern": true},
+	"depot": {"wall": "concrete", "tints": [Color("#d6d2c8"), Color("#c4c8cc"), Color("#dcd0b8"), Color("#b8c4cc")], "shutter": [Color("#6a7278")],
+		"frame": Color("#5a6066"), "balcony": "none", "small": true, "shops": false},
 	"hotel": {"wall": "stucco", "tints": [Color("#f6f6f4")], "shutter": [Color("#f0f0f0")], "frame": Color("#e4e4e2"),
 		"balcony": "bands", "modern": true, "shops": false},
 }
+
+# The styles in the order tools/osm_cities.py numbers them.
+const STYLE_NAMES := ["alger", "oran", "constantine", "bejaia", "casbah", "glass", "hotel", "depot"]
 
 static var _mats := {}
 static var _meshes := {}
@@ -67,36 +72,83 @@ static func style(name: String) -> Dictionary:
 	return STYLES.get(name, STYLES.alger)
 
 
+static func _fill(m: ShaderMaterial, st: Dictionary, no_shops: bool) -> void:
+	var wall: String = st.wall
+	m.set_shader_parameter("wall_albedo", load("res://assets/real/%s_diff.jpg" % wall))
+	m.set_shader_parameter("wall_normal", load("res://assets/real/%s_nor.jpg" % wall))
+	m.set_shader_parameter("wall_arm", load("res://assets/real/%s_arm.jpg" % wall))
+	m.set_shader_parameter("wall_tile", Kit.REAL[wall][0])
+	m.set_shader_parameter("shutter_tex", Kit.tex("shutter"))
+	m.set_shader_parameter("signs", Kit.tex("signs"))
+	m.set_shader_parameter("signs_lit", Kit.tex("signs_night"))
+	m.set_shader_parameter("door_tex", Kit.tex("door"))
+	var sh: Array = st.shutter
+	m.set_shader_parameter("shutter_a", sh[0])
+	m.set_shader_parameter("shutter_b", sh[mini(1, sh.size() - 1)])
+	m.set_shader_parameter("shutter_c", sh[mini(2, sh.size() - 1)])
+	m.set_shader_parameter("frame_color", st.frame)
+	m.set_shader_parameter("arch", 1.0 if st.get("arch", false) else 0.0)
+	m.set_shader_parameter("shutters", 0.0 if st.get("modern", false) or st.get("small", false) else 1.0)
+	m.set_shader_parameter("shops", 1.0 if st.get("shops", true) and not no_shops else 0.0)
+	m.set_shader_parameter("modern", 1.0 if st.get("modern", false) else 0.0)
+	m.set_shader_parameter("small", 1.0 if st.get("small", false) else 0.0)
+	m.set_shader_parameter("ground_h", GROUND_H)
+	m.set_shader_parameter("floor_h", FLOOR_H)
+	m.set_shader_parameter("bay", BAY)
+
+
+# The material of instanced box buildings (building.gdshader).
 static func shell_material(name: String, no_shops := false) -> ShaderMaterial:
 	var key := "shell_" + name + ("_upper" if no_shops else "")
 	if not _mats.has(key):
-		var st := style(name)
 		var m := ShaderMaterial.new()
 		m.shader = load("res://scripts/world/building.gdshader")
-		var wall: String = st.wall
-		m.set_shader_parameter("wall_albedo", load("res://assets/real/%s_diff.jpg" % wall))
-		m.set_shader_parameter("wall_normal", load("res://assets/real/%s_nor.jpg" % wall))
-		m.set_shader_parameter("wall_arm", load("res://assets/real/%s_arm.jpg" % wall))
-		m.set_shader_parameter("wall_tile", Kit.REAL[wall][0])
-		m.set_shader_parameter("shutter_tex", Kit.tex("shutter"))
-		m.set_shader_parameter("signs", Kit.tex("signs"))
-		m.set_shader_parameter("signs_lit", Kit.tex("signs_night"))
-		m.set_shader_parameter("door_tex", Kit.tex("door"))
-		var sh: Array = st.shutter
-		m.set_shader_parameter("shutter_a", sh[0])
-		m.set_shader_parameter("shutter_b", sh[mini(1, sh.size() - 1)])
-		m.set_shader_parameter("shutter_c", sh[mini(2, sh.size() - 1)])
-		m.set_shader_parameter("frame_color", st.frame)
-		m.set_shader_parameter("arch", 1.0 if st.get("arch", false) else 0.0)
-		m.set_shader_parameter("shutters", 0.0 if st.get("modern", false) or st.get("small", false) else 1.0)
-		m.set_shader_parameter("shops", 1.0 if st.get("shops", true) and not no_shops else 0.0)
-		m.set_shader_parameter("modern", 1.0 if st.get("modern", false) else 0.0)
-		m.set_shader_parameter("small", 1.0 if st.get("small", false) else 0.0)
-		m.set_shader_parameter("ground_h", GROUND_H)
-		m.set_shader_parameter("floor_h", FLOOR_H)
-		m.set_shader_parameter("bay", BAY)
+		_fill(m, style(name), no_shops)
 		_mats[key] = m
 	return _mats[key]
+
+
+# The material of a real city's baked buildings (shell.gdshader).
+static func city_material(name: String, tiles := false) -> ShaderMaterial:
+	var key := "city_%s_%s" % [name, tiles]
+	if not _mats.has(key):
+		var st := style(name)
+		var m := ShaderMaterial.new()
+		m.shader = load("res://scripts/world/shell.gdshader")
+		_fill(m, st, false)
+		var tints: Array = st.tints
+		var five := PackedColorArray()
+		for i in 5:
+			five.append(tints[i % tints.size()])
+		m.set_shader_parameter("tints", five)
+		m.set_shader_parameter("roof_tiles", 1.0 if tiles else 0.0)
+		m.set_shader_parameter("recess", 0.22)
+		m.set_shader_parameter("night_glow", 0.35 if st.get("modern", false) else 1.0)
+		_mats[key] = m
+	return _mats[key]
+
+
+# One street wall of a real city's building: 14 numbers baked by
+# tools/osm_city.py, starting at w[o]: its two ends (left, then right, seen
+# from the street), the building's foot and height, its ground floor's height
+# and how many floors above, style, tint, shutter colour, building number,
+# wall number, and whether it has shops. Adds its close-up details to `near`.
+static func wall(near: Batch, w: PackedFloat32Array, o: int) -> void:
+	var left := Vector2(w[o], w[o + 1])
+	var right := Vector2(w[o + 2], w[o + 3])
+	var length := left.distance_to(right)
+	if length < 0.5:
+		return
+	var d := (right - left) / length
+	var id := int(w[o + 11])
+	var f := {"face": int(w[o + 12]), "o": left, "d": d, "n": Vector2(-d.y, d.x), "len": length}
+	var st := style(STYLE_NAMES[int(w[o + 8]) % STYLE_NAMES.size()])
+	var tints: Array = st.tints
+	var shutters: Array = st.shutter
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = id * 7919 + int(w[o + 12])
+	_face(near, f, w[o + 4], w[o + 6], int(w[o + 7]), st, tints[int(w[o + 9]) % tints.size()], shutters[mini(int(w[o + 10]), shutters.size() - 1)],
+			id, Kit.surface(st.wall), rnd, w[o + 13] > 0.5, false)
 
 
 static func _std(key: String, setup: Callable) -> StandardMaterial3D:
@@ -175,8 +227,8 @@ static func dish_mesh() -> Mesh:
 		s.radius = 0.5
 		s.height = 0.25
 		s.is_hemisphere = true
-		s.radial_segments = 12
-		s.rings = 3
+		s.radial_segments = 8
+		s.rings = 2
 		_meshes["dish"] = s
 	return _meshes["dish"]
 
@@ -323,24 +375,32 @@ static func _panel(batch: Batch, key: String, f: Dictionary, u: float, y: float,
 	batch.add(key, Kit.mesh("quad"), mat, Transform3D(Basis(along * w, up * h, normal), centre), color)
 
 
-static func _face(near: Batch, f: Dictionary, base_y: float, g: float, ups: int, st: Dictionary, tint: Color, shutter_color: Color, id: int, wall_mat: Material, rnd: RandomNumberGenerator) -> void:
+static func _face(near: Batch, f: Dictionary, base_y: float, g: float, ups: int, st: Dictionary, tint: Color, shutter_color: Color, id: int, wall_mat: Material, rnd: RandomNumberGenerator, shop := true, rows := true) -> void:
+	# rows: build the wall's depth around the openings (piers, sills, lintels)
+	# in front of a body set back by RECESS; without, the shader gives the
+	# openings their depth and only what sticks out of the wall is built
 	var length: float = f.len
 	var nb := maxi(1, int(floor(length / BAY + 0.5)))
 	var bw := length / nb
-	var r := RECESS
+	var r := RECESS if rows else 0.0
 	var face: int = f.face
 	var modern: bool = st.get("modern", false)
 	var small: bool = st.get("small", false)
 	var balcony: String = st.get("balcony", "none")
 	var has_shutters := not modern and not small
 	# --- ground floor: shops between stone piers, a band and a ledge above
-	if g > 0.0:
+	if g > 0.0 and not shop:
+		if rows:
+			_box(near, "wall", f, -r, length + r, base_y, base_y + g, 0, r, wall_mat, tint * 0.88)
+		_box(near, "wall", f, -r - 0.1, length + r + 0.1, base_y + g - 0.08, base_y + g + 0.12, r, r + 0.16, wall_mat, tint)
+	elif g > 0.0:
 		var ow := bw - 0.6
 		var openings := []
 		for k in nb:
 			openings.append([(k + 0.5) * bw - ow / 2, (k + 0.5) * bw + ow / 2])
-		_row(near, f, base_y, base_y + g - 0.3, openings, length, wall_mat, tint * 0.88)
-		_box(near, "wall", f, -r, length + r, base_y + g - 0.3, base_y + g, 0, r, wall_mat, tint)
+		if rows:
+			_row(near, f, base_y, base_y + g - 0.3, openings, length, wall_mat, tint * 0.88)
+			_box(near, "wall", f, -r, length + r, base_y + g - 0.3, base_y + g, 0, r, wall_mat, tint)
 		_box(near, "wall", f, -r - 0.1, length + r + 0.1, base_y + g - 0.08, base_y + g + 0.12, r, r + 0.16, wall_mat, tint)
 		for k in nb:
 			var kind := chance(id, face, k, -1, 11)
@@ -369,9 +429,10 @@ static func _face(near: Batch, f: Dictionary, base_y: float, g: float, ups: int,
 				continue
 			openings.append([(k + 0.5) * bw - ww / 2, (k + 0.5) * bw + ww / 2])
 			bays.append(k)
-		_box(near, "wall", f, -r, length + r, y0, y0 + wb, 0, r, wall_mat, tint)
-		_row(near, f, y0 + wb, y0 + wt, openings, length, wall_mat, tint)
-		_box(near, "wall", f, -r, length + r, y0 + wt, y0 + FLOOR_H, 0, r, wall_mat, tint)
+		if rows:
+			_box(near, "wall", f, -r, length + r, y0, y0 + wb, 0, r, wall_mat, tint)
+			_row(near, f, y0 + wb, y0 + wt, openings, length, wall_mat, tint)
+			_box(near, "wall", f, -r, length + r, y0 + wt, y0 + FLOOR_H, 0, r, wall_mat, tint)
 		if not small:
 			_box(near, "wall", f, -r - 0.06, length + r + 0.06, y0 - 0.02, y0 + 0.13, r, r + 0.08, wall_mat, tint)
 		# a continuous balcony along the whole face

@@ -14,6 +14,7 @@ extends RefCounted
 
 var _groups := {}
 var _ranges := {}
+var _flat := {}
 
 
 func add(key: String, mesh: Mesh, material: Material, xform: Transform3D, color := Color.WHITE, custom := Color(0, 0, 0, 0)) -> void:
@@ -32,6 +33,11 @@ func add(key: String, mesh: Mesh, material: Material, xform: Transform3D, color 
 # Copies of `key` are seen only from `begin` to `end` metres away (0: no limit).
 func set_range(key: String, begin: float, end: float) -> void:
 	_ranges[key] = [begin, end]
+
+
+# Copies of `key` cast no shadow (small or far things: it halves their cost).
+func no_shadow(key: String) -> void:
+	_flat[key] = true
 
 
 func is_empty() -> bool:
@@ -75,10 +81,11 @@ func _make(parent: Node3D, key: String, g: Dictionary, items: Array, near: float
 			mm.set_instance_custom_data(k, g.customs[i])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = key.validate_node_name()
+	mmi.set_meta("key", key)
 	mmi.multimesh = mm
 	mmi.material_override = g.material
 	mmi.position = origin
-	if not shadows:
+	if not shadows or _flat.has(key):
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if near > 0.0:
 		mmi.visibility_range_end = near

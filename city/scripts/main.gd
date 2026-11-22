@@ -8,7 +8,7 @@ var sky: DaySky
 var player: Player
 var car: Car
 var rig: CameraRig
-var traffic: Traffic
+var traffic: Node3D  # Traffic, or StreetLife in a real city
 var hud: Hud
 var phone: Phone
 var markers := []        # station and home markers
@@ -53,16 +53,18 @@ func _load_city(id: String) -> void:
 	markers.clear()
 	if player.car:
 		player.leave()
-	city = CityBuilder.new()
+	# a city with a real map (assets/maps) is built from it; else by hand
+	var real := RealCity.has_map(id)
+	city = RealCity.new() if real else CityBuilder.new()
 	add_child(city)
-	city.build(Cities.get_city(id))
+	city.build({"id": id} if real else Cities.get_city(id))
 	Game.places = city.places
 	Game.place_names = city.place_names
 	player.global_position = city.spawn
 	player.model.rotation.y = city.spawn_yaw
 	player.velocity = Vector3.ZERO
 	_spawn_car()
-	traffic = Traffic.new()
+	traffic = StreetLife.new() if real else Traffic.new()
 	add_child(traffic)
 	traffic.setup(city, player)
 	for m in city.markers:
@@ -73,6 +75,7 @@ func _load_city(id: String) -> void:
 		mk.global_position = m.pos
 		markers.append(mk)
 	hud.minimap.roads = city.roads
+	hud.minimap.show_map((city as RealCity).paint if real else null, Vector2((city as RealCity).width, (city as RealCity).depth) if real else Vector2.ZERO)
 	hud.minimap.points = markers.map(func(mk): return {"pos": mk.global_position, "color": Marker.COLORS[mk.kind]})
 	rig.snap()
 	Game.refresh_offers()
@@ -80,7 +83,7 @@ func _load_city(id: String) -> void:
 
 func _spawn_car() -> void:
 	var at: Array = city.city.car
-	var pos := Vector3(at[0], city.height_at(at[0], at[1]) + 0.3, at[1])
+	var pos := Vector3(at[0], city.height_at(at[0], at[1]) + 0.4, at[1])
 	var yaw: float = at[2]
 	if car:
 		if player.car == car:
@@ -148,7 +151,7 @@ func _process(delta: float) -> void:
 		player.input = move
 		player.running = hud.controls.running()
 	var at: Vector3 = player.car.global_position if player.car else player.global_position
-	if at.y < -25.0:
+	if at.y < city.fall_y:
 		player.leave()
 		player.global_position = city.spawn
 		player.velocity = Vector3.ZERO
@@ -194,4 +197,4 @@ func _process(delta: float) -> void:
 	mm.center = at
 	mm.yaw = rig.yaw
 	mm.target = target_pos if target != "" else Vector3.INF
-	mm.queue_redraw()
+	mm.refresh()

@@ -25,6 +25,7 @@ var bounds := Rect2()
 var gorge := {}
 var rnd := RandomNumberGenerator.new()
 var _buildings := 0
+var fall_y := -25.0  # below this Nemla has fallen out of the world
 var hills_near := Batch.new()  # hill houses have no close-up details: never filled
 
 

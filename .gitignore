@@ -3,3 +3,7 @@ node_modules/
 
 # Screenshot written by npm run smoke
 smoke.png
+
+# Local agent work folders and Python caches
+.claude/
+__pycache__/

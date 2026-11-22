@@ -32,14 +32,18 @@ func setup(car_kind: String, paint: Color, plate: String, stats: Dictionary) -> 
 func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1 | 2 | 4
+	# a capsule lying along the car: it rides over slopes and kerbs smoothly
 	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(1.9, 1.4, 4.4)
-	shape.shape = box
-	shape.position = Vector3(0, 0.9, 0)
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.92
+	capsule.height = 4.3
+	shape.shape = capsule
+	shape.rotation.x = PI / 2
+	shape.position = Vector3(0, 0.96, 0)
 	add_child(shape)
+	floor_constant_speed = true
 	floor_snap_length = 0.6
-	floor_max_angle = deg_to_rad(40)
+	floor_max_angle = deg_to_rad(48)
 
 
 # Where the driver sits, and where Nemla gets out.
@@ -69,6 +73,11 @@ func _physics_process(delta: float) -> void:
 			_bumped = 0.4
 			if driven:
 				Game.bump(absf(speed))
+	# the body leans with the ground it stands on
+	if model:
+		var up := (global_basis.inverse() * get_floor_normal()) if is_on_floor() else Vector3.UP
+		var lean := Basis(Quaternion(Vector3.UP, up.normalized())) if up.distance_to(Vector3.UP) > 0.001 else Basis.IDENTITY
+		model.basis = model.basis.slerp(lean, minf(1.0, delta * 7.0)).orthonormalized()
 	for w in _wheels:
 		w.rotation.x -= speed * delta / 0.36
 	if _wheels.size() == 4:

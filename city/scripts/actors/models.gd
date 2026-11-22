@@ -144,6 +144,52 @@ static func _body(kind: String) -> ArrayMesh:
 	return mesh
 
 
+# A parked car in one mesh, to be drawn many times: the body (its paint takes
+# each copy's colour), glass, underside and four wheels.
+static func parked(kind: String) -> ArrayMesh:
+	var key := "parked_" + kind
+	if _car_mats.has(key):
+		return _car_mats[key]
+	var body := _body(kind)
+	var mesh := ArrayMesh.new()
+	for si in body.get_surface_count():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, body.surface_get_arrays(si))
+	if not _car_mats.has("parked_paint"):
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.metallic = 0.45
+		m.roughness = 0.32
+		m.clearcoat_enabled = true
+		m.clearcoat = 0.8
+		m.clearcoat_roughness = 0.08
+		_car_mats["parked_paint"] = m
+	mesh.surface_set_material(0, _car_mats["parked_paint"])
+	mesh.surface_set_material(1, glass_material())
+	mesh.surface_set_material(2, Kit.color(Color("#141618"), 0.9))
+	var spec: Dictionary = SHAPES.get(kind, SHAPES.berline)
+	var w: float = spec.w
+	var axle: float = spec.axle
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sides := 10
+	for x in [-1.0, 1.0]:
+		for z in [-1.0, 1.0]:
+			var c := Vector3(x * (w / 2 - 0.12), 0.34, z * axle)
+			for i in sides:
+				var a0 := TAU * i / sides
+				var a1 := TAU * (i + 1) / sides
+				var p0 := Vector3(0, sin(a0), cos(a0)) * 0.34
+				var p1 := Vector3(0, sin(a1), cos(a1)) * 0.34
+				var out := Vector3(x * 0.12, 0, 0)
+				_tri(st, c + out, c + out + p0, c + out + p1, Vector3(x, 0, 0))
+				_tri(st, c + out + p0, c - out + p0, c - out + p1, (p0 + p1).normalized())
+				_tri(st, c + out + p0, c - out + p1, c + out + p1, (p0 + p1).normalized())
+	st.commit(mesh)
+	mesh.surface_set_material(3, Kit.color(TYRE, 0.85))
+	_car_mats[key] = mesh
+	return mesh
+
+
 # One side of the body: a flat polygon (z, y) at x = ±half(y), pushed out a
 # little (`out`) for windows so they sit on the frame.
 static func _side(st: SurfaceTool, poly: PackedVector2Array, side: float, half: Callable, n: Vector3, out := 0.0) -> void:

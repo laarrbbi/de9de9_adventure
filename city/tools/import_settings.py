@@ -36,7 +36,32 @@ def write(path: str) -> None:
         )
 
 
+def write_map(path: str) -> None:
+    """A city map's paint: kept exactly (no lossy compression, no mipmaps)."""
+    res = "res://" + os.path.relpath(path, ROOT).replace(os.sep, "/")
+    uid = ""
+    if os.path.exists(path + ".import"):
+        m = re.search(r'^uid="([^"]+)"', open(path + ".import").read(), re.M)
+        if m:
+            uid = f'uid="{m.group(1)}"\n'
+    with open(path + ".import", "w") as f:
+        f.write(
+            f'[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n{uid}\n[deps]\n\n'
+            f'source_file="{res}"\n\n[params]\n\n'
+            "compress/mode=0\ncompress/high_quality=false\ncompress/lossy_quality=0.7\n"
+            "compress/hdr_compression=1\ncompress/normal_map=2\ncompress/channel_pack=0\n"
+            'mipmaps/generate=false\nmipmaps/limit=-1\nroughness/mode=0\nroughness/src_normal=""\n'
+            "process/fix_alpha_border=false\nprocess/premult_alpha=false\nprocess/normal_map_invert_y=false\n"
+            "process/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\nprocess/size_limit=0\ndetect_3d/compress_to=0\n"
+        )
+
+
 if __name__ == "__main__":
+    maps = os.path.join(ROOT, "assets", "maps")
+    for city in sorted(os.listdir(maps)) if os.path.isdir(maps) else []:
+        for fn in ("paint.png", "cover.png"):
+            if os.path.exists(os.path.join(maps, city, fn)):
+                write_map(os.path.join(maps, city, fn))
     n = 0
     for folder in ("assets/textures", "assets/real"):
         for fn in sorted(os.listdir(os.path.join(ROOT, folder))):

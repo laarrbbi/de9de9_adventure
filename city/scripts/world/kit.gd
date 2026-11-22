@@ -66,6 +66,17 @@ static func fabric(c: Color) -> StandardMaterial3D:
 	return _mats[key]
 
 
+# Lights that glow at night in each copy's own colour (bulbs.gdshader).
+static func bulbs(strength := 3.0) -> ShaderMaterial:
+	var key := "bulbs%s" % strength
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://scripts/world/bulbs.gdshader")
+		m.set_shader_parameter("strength", strength)
+		_mats[key] = m
+	return _mats[key]
+
+
 # Something that lights up at night (lamps, monument floodlights).
 static func glow(c: Color, strength := 2.0, base := Color.BLACK) -> StandardMaterial3D:
 	var key := "g%s|%s|%s" % [c.to_html(), strength, base.to_html()]
@@ -334,6 +345,7 @@ static func at(pos: Vector3, scale := Vector3.ONE, yaw := 0.0, tilt := Vector3.Z
 
 # --- Things a city repeats, added to a batch ---------------------------------
 const PALM_NEAR := 140.0  # closer than this, palms are drawn in full
+const PALM_FAR := 750.0   # and not at all beyond this
 const LAMP_FAR := 230.0   # lamps further than this are not drawn
 
 
@@ -345,14 +357,15 @@ static func palm(batch: Batch, pos: Vector3, height := 9.0, seed := 0) -> void:
 	rnd.seed = seed
 	var fan := posmod(seed, 5) < 2
 	var kind := "fan" if fan else "date"
-	var variant := posmod(seed, 3)
+	var variant := posmod(seed, 2)
 	var size := height * (1.35 / Plants.FAN_HEIGHT if fan else 1.0 / Plants.DATE_HEIGHT) * rnd.randf_range(0.92, 1.08)
 	var basis := Basis(Vector3.UP, rnd.randf() * TAU).scaled(Vector3.ONE * size)
 	var key := kind + str(variant)
 	batch.add("palm_" + key, Plants.palm(kind, variant), null, Transform3D(basis, pos))
 	batch.add("palmlow_" + key, Plants.palm(kind, variant, true), null, Transform3D(basis, pos))
 	batch.set_range("palm_" + key, 0.0, PALM_NEAR)
-	batch.set_range("palmlow_" + key, PALM_NEAR, 0.0)
+	batch.set_range("palmlow_" + key, PALM_NEAR, PALM_FAR)
+	batch.no_shadow("palmlow_" + key)
 
 
 # A street lamp with a warm globe; `color` for the front de mer's flag lights.
@@ -362,6 +375,7 @@ static func lamp(batch: Batch, pos: Vector3, yaw := 0.0, light := Color("#ffd28a
 	batch.add("pool" + light.to_html(), mesh("plane"), pool_material(light * 0.55), at(pos + arm + Vector3(0, 0.2, 0), Vector3(11, 1, 11)))
 	batch.set_range("lamp" + light.to_html(), 0.0, LAMP_FAR)
 	batch.set_range("pool" + light.to_html(), 0.0, LAMP_FAR)
+	batch.no_shadow("pool" + light.to_html())
 
 
 # A soft pool of light on the ground, shown at night under lamps.
