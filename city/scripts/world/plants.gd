@@ -24,14 +24,16 @@ static func bark_material() -> StandardMaterial3D:
 	return _mats["bark"]
 
 
-static func leaf_material(texture: String, crown: Vector3, sway: float) -> ShaderMaterial:
+static func leaf_material(texture: String, crown: Vector3, sway: float, tint := Color.WHITE) -> ShaderMaterial:
 	var key := texture + str(crown)
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://scripts/world/foliage.gdshader")
 		m.set_shader_parameter("leaf", Kit.tex(texture))
+		m.set_shader_parameter("leaf_nor", Kit.tex(texture + "_nor"))
 		m.set_shader_parameter("crown", crown)
 		m.set_shader_parameter("sway", sway)
+		m.set_shader_parameter("tint", tint)
 		_mats[key] = m
 	return _mats[key]
 
@@ -84,6 +86,7 @@ static func tree(variant: int, low := false) -> ArrayMesh:
 			leaves.set_normal(((p - crown) / radius).normalized())
 			leaves.set_uv(verts[k][1])
 			leaves.add_vertex(p)
+	leaves.generate_tangents()
 	leaves.commit(mesh)
 	mesh.surface_set_material(1, leaf_material("foliage", crown, 0.04))
 	_meshes[key] = mesh
@@ -178,6 +181,7 @@ static func _date_palm(rnd: RandomNumberGenerator, low := false) -> ArrayMesh:
 		_frond(leaves, top + Vector3(0, 0.1 - layer * 0.25, 0), yaw, rise, rnd.randf_range(3.6, 4.6), rnd.randf_range(0.5, 0.8), 0.8 if low else 0.62, 2 if low else 7)
 	var mesh := trunk.commit()
 	mesh.surface_set_material(0, bark_material())
+	leaves.generate_tangents()
 	leaves.commit(mesh)
 	mesh.surface_set_material(1, leaf_material("palm_frond", top, 0.1))
 	return mesh
@@ -238,6 +242,7 @@ static func _fan_palm(rnd: RandomNumberGenerator, low := false) -> ArrayMesh:
 			leaves.set_normal(Vector3.UP)
 			leaves.set_uv(v[1])
 			leaves.add_vertex(v[0])
+	leaves.generate_tangents()
 	leaves.commit(mesh)
-	mesh.surface_set_material(2, leaf_material("palm_fan", top, 0.06))
+	mesh.surface_set_material(2, leaf_material("palm_fan", top, 0.06, Color(0.78, 0.8, 0.74)))
 	return mesh

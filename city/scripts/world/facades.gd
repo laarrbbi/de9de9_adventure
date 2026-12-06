@@ -22,19 +22,19 @@ const M32 := 0xFFFFFFFF
 # shutter: up to three shutter colours; balcony: each | haussmann | few |
 # bands | none.
 const STYLES := {
-	"alger": {"wall": "stucco", "tints": [Color("#f6f4ee"), Color("#efece4"), Color("#f4f0e6"), Color("#e6e4de"), Color("#f2eee2")],
+	"alger": {"top": 0, "wall": "stucco", "tints": [Color("#f6f4ee"), Color("#efece4"), Color("#f4f0e6"), Color("#e6e4de"), Color("#f2eee2")],
 		"shutter": [Color("#2f6fb0"), Color("#3f82c4"), Color("#f0f0ec")], "frame": Color("#f6f6f2"), "balcony": "each"},
-	"oran": {"wall": "plaster", "tints": [Color("#f0e2c4"), Color("#e9d4ac"), Color("#f4e9d2"), Color("#e6cda2"), Color("#f2e4c8")],
+	"oran": {"top": 1, "wall": "plaster", "tints": [Color("#f0e2c4"), Color("#e9d4ac"), Color("#f4e9d2"), Color("#e6cda2"), Color("#f2e4c8")],
 		"shutter": [Color("#3d6b4f"), Color("#567a46"), Color("#7a5a3a")], "frame": Color("#f6efe0"), "balcony": "haussmann", "arch": true},
-	"constantine": {"wall": "plaster_dirty", "tints": [Color("#e2ccaa"), Color("#d6bf98"), Color("#ead9bc")],
+	"constantine": {"top": 1, "wall": "plaster_dirty", "tints": [Color("#e2ccaa"), Color("#d6bf98"), Color("#ead9bc")],
 		"shutter": [Color("#6b4a2f"), Color("#4f6b4a"), Color("#7a3b2e")], "frame": Color("#ece0c8"), "balcony": "few", "arch": true},
-	"bejaia": {"wall": "stucco", "tints": [Color("#f8f6f0"), Color("#f2efe6"), Color("#f6f1e4")],
+	"bejaia": {"top": 0, "wall": "stucco", "tints": [Color("#f8f6f0"), Color("#f2efe6"), Color("#f6f1e4")],
 		"shutter": [Color("#3f8a5b"), Color("#2f6fb0"), Color("#3f8a5b")], "frame": Color("#ffffff"), "balcony": "each"},
 	"casbah": {"wall": "whitewash", "tints": [Color("#f6f4ee"), Color("#ece9e0"), Color("#e8eef4"), Color("#f0ece4")],
 		"shutter": [Color("#2f6fb0")], "frame": Color("#6a4a2a"), "balcony": "none", "small": true, "shops": false},
 	"glass": {"wall": "concrete", "tints": [Color("#c6ccd2"), Color("#d4d8dc")], "shutter": [Color("#888888")],
 		"frame": Color("#8f989f"), "balcony": "none", "modern": true},
-	"depot": {"wall": "concrete", "tints": [Color("#d6d2c8"), Color("#c4c8cc"), Color("#dcd0b8"), Color("#b8c4cc")], "shutter": [Color("#6a7278")],
+	"depot": {"top": 3, "wall": "concrete", "tints": [Color("#d6d2c8"), Color("#c4c8cc"), Color("#dcd0b8"), Color("#b8c4cc")], "shutter": [Color("#6a7278")],
 		"frame": Color("#5a6066"), "balcony": "none", "small": true, "shops": false},
 	"hotel": {"wall": "stucco", "tints": [Color("#f6f6f4")], "shutter": [Color("#f0f0f0")], "frame": Color("#e4e4e2"),
 		"balcony": "bands", "modern": true, "shops": false},
@@ -78,10 +78,12 @@ static func _fill(m: ShaderMaterial, st: Dictionary, no_shops: bool) -> void:
 	m.set_shader_parameter("wall_normal", load("res://assets/real/%s_nor.jpg" % wall))
 	m.set_shader_parameter("wall_arm", load("res://assets/real/%s_arm.jpg" % wall))
 	m.set_shader_parameter("wall_tile", Kit.REAL[wall][0])
-	m.set_shader_parameter("shutter_tex", Kit.tex("shutter"))
+	m.set_shader_parameter("kit_albedo", Kit.tex("facade_albedo"))
+	m.set_shader_parameter("kit_detail", Kit.tex("facade_detail"))
+	m.set_shader_parameter("kit_mask", Kit.tex("facade_mask"))
+	m.set_shader_parameter("top_kind", float(st.get("top", 2)))
 	m.set_shader_parameter("signs", Kit.tex("signs"))
 	m.set_shader_parameter("signs_lit", Kit.tex("signs_night"))
-	m.set_shader_parameter("door_tex", Kit.tex("door"))
 	var sh: Array = st.shutter
 	m.set_shader_parameter("shutter_a", sh[0])
 	m.set_shader_parameter("shutter_b", sh[mini(1, sh.size() - 1)])
@@ -465,7 +467,8 @@ static func _face(near: Batch, f: Dictionary, base_y: float, g: float, ups: int,
 			var right_open := has_shutters and state < 0.58
 			var left_open := has_shutters and state < 0.38
 			for side in [-1, 1]:
-				if (side == 1 and right_open) or (side == -1 and left_open):
+				# (without rows the baked facade already has its shutters, slat by slat)
+				if rows and ((side == 1 and right_open) or (side == -1 and left_open)):
 					var swing := 0.0 if rnd.randf() < 0.7 else rnd.randf_range(0.9, 1.4)
 					var dir := Vector2(side * cos(swing), sin(swing))
 					_panel(near, "shutter", f, u + side * ww / 2, y0 + wb, r + 0.03, dir, 0.62, wt - wb, shutter_material(), shutter_color)

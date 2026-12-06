@@ -1,10 +1,15 @@
-// Palm leaves: see-through around the leaflets, both sides lit, light
-// passing through them against the sun, and a slow sway in the wind that
-// grows towards the tips (each palm sways on its own beat).
+// Leaves (palm fronds and fans, the crowns of trees): pictures of leaves
+// modelled in Blender (tools/blender/foliage.py), see-through around the
+// leaflets, each leaflet catching the sun by its own slope (the normal
+// map), both sides lit, light passing through them against the sun, and a
+// slow sway in the wind that grows towards the tips (each plant sways on
+// its own beat).
 shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx;
 
 uniform sampler2D leaf : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D leaf_nor : hint_normal, filter_linear_mipmap_anisotropic;
+uniform float relief = 1.0;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float sway = 0.12;
 uniform vec3 crown = vec3(0.0, 8.0, 0.0);  // where the fronds start, in the mesh
@@ -27,7 +32,9 @@ void fragment() {
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ALBEDO = c.rgb * tint.rgb * shade * COLOR.rgb;
-	ROUGHNESS = 0.7;
-	SPECULAR = 0.15;
-	BACKLIGHT = c.rgb * 0.25;
+	NORMAL_MAP = texture(leaf_nor, UV).rgb;
+	NORMAL_MAP_DEPTH = relief;
+	ROUGHNESS = 0.55;
+	SPECULAR = 0.3;
+	BACKLIGHT = c.rgb * 0.3;
 }
