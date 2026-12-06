@@ -8,6 +8,37 @@ cars. Built with Godot 4.7, landscape, for phones (Android first).
 It is an original game in the open-city style: no stealing and no fighting.
 The missions are De9De9 services, like in De9De9 Adventure.
 
+## Modelled in Blender (0.4)
+
+What the eye lands on first is now modelled in Blender and brought into the
+game, instead of being drawn or built from boxes:
+
+- **Building fronts.** `tools/blender/facade_kit.py` models every piece of
+  a street front in 3D: French windows with their frames, glazing bars,
+  handles and louvred shutters (open, half open, closed), arched windows
+  with fanlights, modern windows, the Casbah's wooden grilles, shop fronts
+  with shelves of goods behind the glass, roller shutters with their slats,
+  panelled double doors, rusticated ground floors, cornices with dentils or
+  brackets. It bakes them into one atlas: colour, normals, shading, depth
+  and masks (`assets/textures/facade_albedo/detail/mask.png`). The facade
+  shader paints each bay of each building from it, tints wall, joinery and
+  shutters in the building's own colours, and uses the depth so windows sit
+  back in their reveals as you walk past. At night the rooms and shops
+  light up behind the real frames.
+- **Leaves.** `tools/blender/foliage.py` models a date palm's frond leaflet
+  by leaflet, a Washingtonia's pleated fan and a spray of broad leaves, and
+  bakes them with their normals, so each leaflet catches the sun.
+- **Nemla, the cars and the people**: see below.
+
+To rebuild them (Blender 4.0 or later, no display needed; a few minutes
+each, the facades about 40):
+
+```bash
+blender -b -noaudio -P city/tools/blender/facade_kit.py   # add "-- preview" for a quick one
+blender -b -noaudio -P city/tools/blender/foliage.py
+python3 city/tools/import_settings.py
+```
+
 ## The real cities (0.3)
 
 The four cities are now the real ones, built from **OpenStreetMap** and real
@@ -228,7 +259,9 @@ The Android app is exported like De9De9 Adventure's (see
 | `tools/fetch_assets.py` | Downloads the CC0 photo textures and skies from Poly Haven |
 | `tools/prepare_assets.py` | Takes the sun out of the skies, saves them light for phones, writes `sky_photos.gd`; copies the materials |
 | `tools/make_details.py` | Draws the shop signs (French and Arabic), shutters, ironwork, AC units, awnings, doors |
-| `tools/make_plants.py` | Draws palm fronds, fans and bark, and the leaves of trees |
+| `tools/make_plants.py` | Draws the palms' bark (the leaves now come from Blender) |
+| `tools/blender/facade_kit.py` | Models windows, shutters, doors, shop fronts and cornices in Blender and bakes the facade atlas |
+| `tools/blender/foliage.py` | Models palm fronds, fans and tree leaves in Blender and bakes them |
 | `tools/import_settings.py` | Godot import settings for all 3D textures (mipmaps, phone compression) |
 
 ## Credits
