@@ -18,6 +18,8 @@ def write(path: str) -> None:
     sky = name.startswith("sky_")
     # normal and AO/roughness maps are fine at half size on a phone
     small = name.endswith(("_nor.jpg", "_arm.jpg"))
+    # the facade kit's relief and masks at half the size of its colours
+    limit = 1024 if name in ("facade_detail.png", "facade_mask.png") else (512 if small else 0)
     uid = ""
     if os.path.exists(path + ".import"):
         m = re.search(r'^uid="([^"]+)"', open(path + ".import").read(), re.M)
@@ -32,7 +34,7 @@ def write(path: str) -> None:
             f"mipmaps/generate={'false' if sky else 'true'}\nmipmaps/limit=-1\nroughness/mode=0\n"
             'roughness/src_normal=""\nprocess/fix_alpha_border=true\nprocess/premult_alpha=false\n'
             "process/normal_map_invert_y=false\nprocess/hdr_as_srgb=false\nprocess/hdr_clamp_exposure=false\n"
-            f"process/size_limit={512 if small else 0}\ndetect_3d/compress_to=0\n"
+            f"process/size_limit={limit}\ndetect_3d/compress_to=0\n"
         )
 
 

@@ -35,6 +35,13 @@ game, instead of being drawn or built from boxes:
   the game the walk, jog and run are mixed by speed so the feet keep to the
   ground, the antennae spring with the head, and Nemla cheers when a job
   is paid.
+- **Cars.** `tools/blender/cars.py` models the small car, the saloon and
+  taxi, the SUV, the sports car, the white and teal minibus and the tram
+  with curved bodies, wheel arches, mirrors, door lines, lamps, rims and
+  tyres (about 4,500 triangles each, the tram 7,900), and a light version
+  of each for the hundreds of parked cars. The paint is a clear-coated
+  metallic in any colour; head and tail lamps, the taxi's sign and the
+  tram's windows light up at night; the wheels turn and steer.
 - **People.** `tools/blender/people.py` builds men, women and elders on
   one skeleton, in twelve outfits (tracksuits, polo and jeans, jackets,
   shirts, djellabas, long dresses, coats and tunics with a hijab), with
@@ -43,13 +50,15 @@ game, instead of being drawn or built from boxes:
   build, skin, hair and clothes colours, walks in step with the ground,
   and those standing in groups talk to each other.
 
-To rebuild them (Blender 4.0 or later, no display needed; a few minutes
-each, the facades about 40):
+To rebuild them (Blender 4.0 or later with numpy, no display needed; a few
+minutes each, the facades about 40 on four cores), then let Godot import
+the results (`godot --headless --path city --import`):
 
 ```bash
 blender -b -noaudio -P city/tools/blender/facade_kit.py   # add "-- preview" for a quick one
 blender -b -noaudio -P city/tools/blender/foliage.py
 blender -b -noaudio -P city/tools/blender/nemla.py
+blender -b -noaudio -P city/tools/blender/cars.py
 blender -b -noaudio -P city/tools/blender/people.py
 python3 city/tools/import_settings.py
 ```
@@ -263,7 +272,7 @@ The Android app is exported like De9De9 Adventure's (see
 | `scripts/game.gd` | The game (autoload `Game`): the save and every player action |
 | `scripts/main.gd` | The 3D game: the city, Nemla, the car, the job markers, the buttons |
 | `scripts/world/` | The building kit, the sky and night, the city builder, the cities, the landmarks, traffic |
-| `scripts/actors/` | Nemla, the car, the camera, and the models of cars, the tram and people |
+| `scripts/actors/` | Nemla, the car, the camera, and the models of cars, the tram and people (all from Blender) |
 | `scripts/ui/` | The HUD, touch controls, the minimap, the phone, the dialogue box, the chapter title card |
 | `scripts/world/real_city.gd` | Builds a city from its real map; `near_details.gd`, `street_life.gd`, `street_lights.gd` keep details, traffic and lamp light around Nemla |
 | `scripts/world/ground.gdshader`, `shell.gdshader`, `facade.gdshaderinc` | The painted ground; the baked buildings; the facade paint shared with the box buildings |
@@ -279,7 +288,8 @@ The Android app is exported like De9De9 Adventure's (see
 | `tools/blender/foliage.py` | Models palm fronds, fans and tree leaves in Blender and bakes them |
 | `tools/blender/nemla.py`, `scripts/actors/nemla_model.gd` | Nemla: the model, rig and animations built in Blender (`assets/models/nemla.glb`), and how the game plays them |
 | `tools/blender/people.py`, `scripts/actors/people.gd` | The people of the streets: bodies, outfits and animations (`assets/models/people.glb`), and how each one is dressed and moved |
-| `tests/nemla_view.gd`, `people_view.gd` | Take pictures of Nemla and of the people, and measure how much their feet slide |
+| `tools/blender/cars.py`, `scripts/actors/car_models.gd` | The cars, the minibus and the tram (`assets/models/*.glb`), and how the game paints them, lights them and gives them plates |
+| `tests/nemla_view.gd`, `people_view.gd`, `cars_view.gd` | Take pictures of Nemla, of the people and of the cars, and measure how much feet slide |
 | `tools/import_settings.py` | Godot import settings for all 3D textures (mipmaps, phone compression) |
 
 ## Credits

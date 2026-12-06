@@ -343,7 +343,7 @@ func _props() -> void:
 			Color("#9aa0a4"), Color("#1f2428"), Color("#b8442a"), Color("#4a6a52")]
 	var kinds := ["petite", "berline", "petite", "suv", "berline", "petite"]
 	for kind in ["petite", "berline", "suv"]:
-		batch.set_range("parked_" + kind, 0.0, 240.0)
+		batch.set_range("parked_" + kind, 0.0, 180.0)
 	var k := 0
 	while k < p.size():
 		var pos := Vector3(p[k + 1], p[k + 2], p[k + 3])
