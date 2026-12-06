@@ -32,6 +32,7 @@ TEXTURES = {
     "rock": "rock_face",
     "rock_dark": "rock_wall_08",
     "grass": "leafy_grass",
+    "bark": "bark_brown_02",
 }
 MAPS = {"diff": "Diffuse", "nor": "nor_gl", "arm": "arm"}
 

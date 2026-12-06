@@ -159,6 +159,7 @@ const REAL := {
 	"rock": [7.0, Color(0.95, 0.9, 0.85)],
 	"rock_dark": [6.0, Color.WHITE],
 	"grass": [3.0, Color(0.74, 0.98, 0.58)],
+	"bark": [1.3, Color(0.92, 0.86, 0.8)],
 }
 # The old names of the ground textures, and the photo material each became.
 const GROUND := {"asphalt": "asphalt", "sidewalk": "sidewalk", "plaza": "plaza", "concrete": "concrete",

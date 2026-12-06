@@ -69,7 +69,7 @@ static func tree(variant: int, low := false) -> ArrayMesh:
 			var a := TAU * k / 3 + rnd.randf()
 			Props._tube(wood, [Vector3(0, 1.8, 0), crown + Vector3(cos(a), -0.4, sin(a)) * 1.4], 0.09, 5)
 	var mesh := wood.commit()
-	mesh.surface_set_material(0, Kit.color(Color("#5e4a3a"), 0.95))
+	mesh.surface_set_material(0, Kit.surface("bark"))
 	var leaves := SurfaceTool.new()
 	leaves.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var radius := Vector3(2.6, 2.0, 2.6) * rnd.randf_range(0.9, 1.15)

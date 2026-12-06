@@ -113,6 +113,7 @@ void facade(float u, float v, float len, float height, uint b, uint face, bool r
 	bool window = false;
 	bool sign_here = false;
 	float state = 1.0;
+	float flip = 1.0;
 	if (v > height - 0.4) {
 		// the cornice under the roof line and the parapet above it
 		column = top_kind;
@@ -126,6 +127,11 @@ void facade(float u, float v, float len, float height, uint b, uint face, bool r
 			float kind = chance(b, face, bi, -1, 11u);
 			column = (!shop || bw < 2.2) ? 3.0 : (kind < 0.18 ? 2.0 : (kind < 0.42 ? 1.0 : 0.0));
 			sign_here = column < 1.5;
+			if (column < 0.5 && chance(b, face, bi, -1, 15u) < 0.5) {
+				// every other shop is the mirror of the first: its door on the other side
+				flip = -1.0;
+				p.x = bay - p.x;
+			}
 		}
 	} else {
 		float above = v - gh;
@@ -162,7 +168,7 @@ void facade(float u, float v, float len, float height, uint b, uint face, bool r
 	vec2 scale = vec2(0.25, ROW_H[row]) / size;
 	vec2 gx = dFdx(vec2(u, v)) * scale;
 	vec2 gy = dFdy(vec2(u, v)) * scale;
-	vec2 shift = par * step(0.001, recess);
+	vec2 shift = par * step(0.001, recess) * vec2(flip, 1.0);
 	float len2 = dot(shift, shift);
 	if (len2 > 2.25) {
 		shift *= 1.5 / sqrt(len2);
@@ -181,8 +187,8 @@ void facade(float u, float v, float len, float height, uint b, uint face, bool r
 	col = mix(kit, wall * alb.rgb * 1.11, alb.a);
 	rough = mix(mix(0.55, 0.62, msk.r), arm.g, alb.a);
 	ao = det.b * mix(1.0, arm.r, alb.a);
-	nxy = (det.rg * 2.0 - 1.0) * 1.15 + nxy * alb.a * 0.7;
-	float qx = q.x - bay * 0.5;
+	nxy = (det.rg * 2.0 - 1.0) * vec2(flip, 1.0) * 1.15 + nxy * alb.a * 0.7;
+	float qx = (q.x - bay * 0.5) * flip;
 	if (msk.g > 0.5) {
 		// glass: dark, reflecting the sky; a curtain in some, a light on in some at night
 		float curtain = chance(b, face, bi, fi, 3u);
@@ -195,7 +201,9 @@ void facade(float u, float v, float len, float height, uint b, uint face, bool r
 			emit = (behind ? vec3(1.0, 0.68, 0.4) * 1.25 : vec3(1.0, 0.76, 0.48) * 0.8) * night * 1.4 * night_glow * det.b;
 		}
 	} else if (msk.b > 0.5) {
-		// inside a shop, behind its window: dim by day, lit at night
+		// inside a shop, behind its window: dim by day, lit at night; each shop's goods in its own colours
+		float goods = chance(b, face, bi, -1, 16u);
+		alb.rgb = goods < 0.34 ? alb.rgb : mix(alb.rgb, goods < 0.67 ? alb.gbr : alb.brg, 0.75);
 		col = alb.rgb * 0.22;
 		rough = 0.08;
 		spec = 0.6;
