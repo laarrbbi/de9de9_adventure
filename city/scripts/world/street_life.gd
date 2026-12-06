@@ -63,6 +63,7 @@ func setup(c: RealCity, p: Player, car_count := 22, people_count := 40) -> void:
 	for g in c.groups:
 		for k in rnd.randi_range(3, 4):
 			var model := Models.person(rnd)
+			People.chat(model, rnd)   # they talk and listen by turns
 			var a := TAU * k / 4.0 + rnd.randf() * 0.4
 			var at: Vector3 = g + Vector3(cos(a), 0, sin(a)) * 1.1
 			model.position = Vector3(at.x, c.height_at(at.x, at.z), at.z)

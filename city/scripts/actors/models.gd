@@ -274,82 +274,14 @@ static func tram() -> Node3D:
 
 
 # --- People ---------------------------------------------------------------
-const SKIN := [Color("#e9c3a0"), Color("#d8a77f"), Color("#b98560"), Color("#8f5f40")]
+# People are modelled and animated in Blender (tools/blender/people.py);
+# People dresses them, colours them and makes them walk.
 
-
-# A person: legs and arms that swing (returned in meta "limbs"), dressed in
-# one of the outfits seen on the streets.
+# Somebody of the street, feet at y = 0, facing -z.
 static func person(rnd: RandomNumberGenerator) -> Node3D:
-	var root := Node3D.new()
-	var skin := Kit.color(SKIN[rnd.randi() % SKIN.size()], 0.8)
-	var outfit := rnd.randi() % 6
-	var top: Color
-	var legs: Color
-	var long_robe := false
-	var head_cover := Color(0, 0, 0, 0)
-	var cap := false
-	match outfit:
-		0:  # white tracksuit with dark stripes and a cap
-			top = Color("#f2f2f0")
-			legs = Color("#f2f2f0")
-			cap = true
-		1:  # maroon polo and white trousers
-			top = Color("#7e2a3a")
-			legs = Color("#f0efea")
-		2:  # light blue tracksuit
-			top = Color("#7fb6d8")
-			legs = Color("#7fb6d8")
-			cap = rnd.randf() < 0.5
-		3:  # white djellaba
-			top = Color("#f1ece0")
-			legs = Color("#f1ece0")
-			long_robe = true
-		4:  # long dress and hijab
-			top = [Color("#3d5a7a"), Color("#7a3d5a"), Color("#4f6b4f"), Color("#2f3438")][rnd.randi() % 4]
-			legs = top
-			long_robe = true
-			head_cover = [Color("#e8d8c8"), Color("#c8a0a8"), Color("#a8c0d8"), Color("#f0f0ee")][rnd.randi() % 4]
-		_:  # jacket and jeans
-			top = [Color("#2f3438"), Color("#5a4a3a"), Color("#3a4f6a")][rnd.randi() % 3]
-			legs = Color("#33465e")
-	var limbs := []
-	for s in [-1, 1]:
-		var hip := Node3D.new()
-		hip.position = Vector3(s * 0.11, 0.9, 0)
-		root.add_child(hip)
-		Kit.piece(hip, "box", Kit.at(Vector3(0, -0.45, 0), Vector3(0.16, 0.9, 0.18)), Kit.fabric(legs))
-		Kit.piece(hip, "box", Kit.at(Vector3(0, -0.86, -0.05), Vector3(0.14, 0.1, 0.28)), Kit.color(Color("#f4f4f4") if outfit < 3 else Color("#2a2a2a"), 0.7))
-		limbs.append(hip)
-	if long_robe:
-		Kit.piece(root, "cone", Kit.at(Vector3(0, 0.85, 0), Vector3(0.62, 1.4, 0.5)), Kit.fabric(top))
-	Kit.piece(root, "box", Kit.at(Vector3(0, 1.22, 0), Vector3(0.44, 0.62, 0.26)), Kit.fabric(top))
-	if outfit == 0:
-		for s in [-1, 1]:
-			Kit.piece(root, "box", Kit.at(Vector3(s * 0.23, 1.22, 0), Vector3(0.02, 0.62, 0.27)), Kit.color(Color("#2f3438")))
-	for s in [-1, 1]:
-		var shoulder := Node3D.new()
-		shoulder.position = Vector3(s * 0.28, 1.48, 0)
-		root.add_child(shoulder)
-		Kit.piece(shoulder, "box", Kit.at(Vector3(0, -0.3, 0), Vector3(0.12, 0.6, 0.14)), Kit.fabric(top))
-		Kit.piece(shoulder, "sphere", Kit.at(Vector3(0, -0.62, 0), Vector3(0.11, 0.11, 0.11)), skin)
-		limbs.append(shoulder)
-	Kit.piece(root, "sphere", Kit.at(Vector3(0, 1.72, 0), Vector3(0.28, 0.32, 0.28)), skin)
-	if head_cover.a > 0:
-		Kit.piece(root, "sphere", Kit.at(Vector3(0, 1.74, 0.02), Vector3(0.33, 0.37, 0.33)), Kit.fabric(head_cover))
-		Kit.piece(root, "sphere", Kit.at(Vector3(0, 1.71, -0.06), Vector3(0.24, 0.27, 0.2)), skin)
-	elif cap:
-		Kit.piece(root, "dome", Kit.at(Vector3(0, 1.8, 0), Vector3(0.3, 0.26, 0.3)), Kit.color(Color("#f2f2f0"), 0.8))
-		Kit.piece(root, "box", Kit.at(Vector3(0, 1.82, -0.17), Vector3(0.22, 0.03, 0.14)), Kit.color(Color("#f2f2f0"), 0.8))
-	else:
-		Kit.piece(root, "dome", Kit.at(Vector3(0, 1.78, 0.01), Vector3(0.29, 0.22, 0.29)), Kit.color(Color("#1f1a16"), 0.9))
-	root.set_meta("limbs", limbs)
-	return root
+	return People.person(rnd)
 
 
+# `phase` grows by four for each metre walked; `amount`: 0 standing, 1 walking.
 static func walk(model: Node3D, phase: float, amount: float) -> void:
-	var limbs: Array = model.get_meta("limbs")
-	var swing := sin(phase) * 0.6 * amount
-	limbs[0].rotation.x = swing
-	limbs[1].rotation.x = -swing
-	limbs[2].rotation.x = -swing * 0.8
-	limbs[3].rotation.x = swing * 0.8
+	People.walk(model, phase, amount)

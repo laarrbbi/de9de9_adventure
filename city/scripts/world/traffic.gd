@@ -53,6 +53,7 @@ func setup(b: CityBuilder, p: Player, car_count := 16, people_count := 32) -> vo
 	for g in b.groups:
 		for k in rnd.randi_range(3, 4):
 			var model := Models.person(rnd)
+			People.chat(model, rnd)   # they talk and listen by turns
 			var a := TAU * k / 4.0 + rnd.randf() * 0.4
 			model.position = g + Vector3(cos(a), 0, sin(a)) * 1.1
 			model.rotation.y = atan2(cos(a), sin(a))
