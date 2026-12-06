@@ -28,7 +28,20 @@ game, instead of being drawn or built from boxes:
 - **Leaves.** `tools/blender/foliage.py` models a date palm's frond leaflet
   by leaflet, a Washingtonia's pleated fan and a spray of broad leaves, and
   bakes them with their normals, so each leaflet catches the sun.
-- **Nemla, the cars and the people**: see below.
+- **Nemla.** `tools/blender/nemla.py` builds the mascot as one soft fleece
+  body (about 8,400 triangles, 22 bones): the big head with its antennae,
+  the eyes, the smile, the De9De9 patch on the chest. It is animated in
+  Blender: idle, walk, jog, run, jump, fall, land, wave, cheer, sit. In
+  the game the walk, jog and run are mixed by speed so the feet keep to the
+  ground, the antennae spring with the head, and Nemla cheers when a job
+  is paid.
+- **People.** `tools/blender/people.py` builds men, women and elders on
+  one skeleton, in twelve outfits (tracksuits, polo and jeans, jackets,
+  shirts, djellabas, long dresses, coats and tunics with a hijab), with
+  caps, bags and phones, and animates them: two walks, standing, talking,
+  looking at a phone. Each person in the street gets their own height,
+  build, skin, hair and clothes colours, walks in step with the ground,
+  and those standing in groups talk to each other.
 
 To rebuild them (Blender 4.0 or later, no display needed; a few minutes
 each, the facades about 40):
@@ -36,6 +49,8 @@ each, the facades about 40):
 ```bash
 blender -b -noaudio -P city/tools/blender/facade_kit.py   # add "-- preview" for a quick one
 blender -b -noaudio -P city/tools/blender/foliage.py
+blender -b -noaudio -P city/tools/blender/nemla.py
+blender -b -noaudio -P city/tools/blender/people.py
 python3 city/tools/import_settings.py
 ```
 
@@ -262,6 +277,9 @@ The Android app is exported like De9De9 Adventure's (see
 | `tools/make_plants.py` | Draws the palms' bark (the leaves now come from Blender) |
 | `tools/blender/facade_kit.py` | Models windows, shutters, doors, shop fronts and cornices in Blender and bakes the facade atlas |
 | `tools/blender/foliage.py` | Models palm fronds, fans and tree leaves in Blender and bakes them |
+| `tools/blender/nemla.py`, `scripts/actors/nemla_model.gd` | Nemla: the model, rig and animations built in Blender (`assets/models/nemla.glb`), and how the game plays them |
+| `tools/blender/people.py`, `scripts/actors/people.gd` | The people of the streets: bodies, outfits and animations (`assets/models/people.glb`), and how each one is dressed and moved |
+| `tests/nemla_view.gd`, `people_view.gd` | Take pictures of Nemla and of the people, and measure how much their feet slide |
 | `tools/import_settings.py` | Godot import settings for all 3D textures (mipmaps, phone compression) |
 
 ## Credits
