@@ -123,6 +123,7 @@ func _paid(result: Dictionary) -> void:
 	Sfx.coins()
 	Sfx.level_up()
 	toast(W.t("toast.paid" if result.on_time else "toast.paidLate", {"coins": W.num(result.coins)}), "gold")
+	get_tree().call_group("nemla", "cheer")  # Nemla is happy (NemlaModel)
 	persist()
 	if offers.size() < CityEconomy.OFFERS:
 		refresh_offers()

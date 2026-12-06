@@ -61,6 +61,7 @@ func _physics_process(delta: float) -> void:
 	if stick.length() > 0.1:
 		var target := atan2(-dir.x, -dir.z)
 		model.rotation.y = lerp_angle(model.rotation.y, target, minf(1.0, delta * 10.0))
+	model.ground(is_on_floor(), velocity.y)  # in the air: the jump, the fall, then the landing
 	model.animate(Vector2(velocity.x, velocity.z).length(), delta)
 
 
