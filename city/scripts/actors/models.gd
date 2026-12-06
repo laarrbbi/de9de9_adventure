@@ -1,6 +1,6 @@
 # The models of the city's actors: the vehicles (modelled in Blender, see
 # car_models.gd: cars with Algerian plates, the minibus, the tram) and the
-# people of the city, built in code. Each faces -Z.
+# people of the city (modelled in Blender too, see people.gd). Each faces -Z.
 class_name Models
 
 const GLASS := Color("#24384a")
