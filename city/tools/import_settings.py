@@ -61,7 +61,7 @@ def write_map(path: str) -> None:
 if __name__ == "__main__":
     maps = os.path.join(ROOT, "assets", "maps")
     for city in sorted(os.listdir(maps)) if os.path.isdir(maps) else []:
-        for fn in ("paint.png", "cover.png"):
+        for fn in ("paint.png", "cover.png", "lamps.png"):
             if os.path.exists(os.path.join(maps, city, fn)):
                 write_map(os.path.join(maps, city, fn))
     n = 0

@@ -25,8 +25,8 @@ var _textures := {}
 # colour and strength. Between two moments everything is mixed. Below the
 # horizon the light is the moon's.
 const MOMENTS := [
-	[0.0, "night", -40.0, Color("#9db4ff"), 0.32],
-	[5.2, "night", -18.0, Color("#9db4ff"), 0.32],
+	[0.0, "night", -40.0, Color("#9db4ff"), 0.24],
+	[5.2, "night", -18.0, Color("#9db4ff"), 0.24],
 	[6.4, "dusk", -3.0, Color("#b08aa0"), 0.0],
 	[7.3, "sunset", 6.0, Color("#ff9a55"), 1.3],
 	[8.7, "morning", 20.0, Color("#ffdcb4"), 2.6],
@@ -35,12 +35,13 @@ const MOMENTS := [
 	[16.6, "late", 19.0, Color("#ffd29c"), 2.6],
 	[18.2, "sunset", 6.0, Color("#ff9a55"), 1.4],
 	[19.1, "dusk", -3.0, Color("#b08aa0"), 0.0],
-	[20.3, "night", -18.0, Color("#9db4ff"), 0.32],
-	[24.0, "night", -40.0, Color("#9db4ff"), 0.32],
+	[20.3, "night", -18.0, Color("#9db4ff"), 0.24],
+	[24.0, "night", -40.0, Color("#9db4ff"), 0.24],
 ]
 # Where the moon shines from (towards the moon): low in the east-south-east,
 # where the night photo's moon was.
 const MOON_DIR := Vector3(0.84, 0.242, 0.485)
+const NIGHT_SKY := 0.5
 
 
 func _ready() -> void:
@@ -153,7 +154,7 @@ func apply() -> void:
 	env.fog_light_color = Color(horizon.r, horizon.g, horizon.b) * 0.35
 	env.fog_light_energy = 1.0
 	env.fog_density = lerpf(0.00038, 0.0006, d)
-	env.tonemap_exposure = lerpf(0.78, 1.7, d)
+	env.tonemap_exposure = lerpf(0.78, 1.3, d)
 	if absf(d - _night) > 0.005:
 		_night = d
 		RenderingServer.global_shader_parameter_set("night", d)
@@ -179,8 +180,10 @@ func _show_sky(from: String, to: String, t: float, to_sun: Vector3) -> void:
 	var sb: Dictionary = SkyPhotos.SKIES[to]
 	sky_mat.set_shader_parameter("sky_a", _texture(from))
 	sky_mat.set_shader_parameter("sky_b", _texture(to))
-	sky_mat.set_shader_parameter("energy_a", sa.energy)
-	sky_mat.set_shader_parameter("energy_b", sb.energy)
+	# the night photo is a bright moonlit sky: a city's night is darker,
+	# its light comes from the lamps
+	sky_mat.set_shader_parameter("energy_a", sa.energy * (NIGHT_SKY if from == "night" else 1.0))
+	sky_mat.set_shader_parameter("energy_b", sb.energy * (NIGHT_SKY if to == "night" else 1.0))
 	sky_mat.set_shader_parameter("blend", want.t)
 	# each photo turned so its sun (or the night's moon) is where ours is
 	sky_mat.set_shader_parameter("turn_a", sa.sun_phi - (moon_phi if from == "night" else sun_phi))

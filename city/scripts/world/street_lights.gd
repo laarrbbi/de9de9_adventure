@@ -39,6 +39,7 @@ func _ready() -> void:
 		l.light_energy = 0.0
 		l.shadow_enabled = false
 		l.light_specular = 0.3
+		l.light_cull_mask = 0xfffff & ~RealCity.MAPPED  # the ground and the walls have the lamp map
 		add_child(l)
 		_lights.append(l)
 

@@ -13,7 +13,9 @@ API = "https://api.polyhaven.com/files/"
 
 # name in the game: Poly Haven texture
 TEXTURES = {
-    "asphalt": "asphalt_02",
+    "asphalt": "asphalt_04",
+    "pavers": "concrete_pavement_02",   # the pavements' square slabs
+    "checker": "square_tiles_03",       # and their small two-tone tiles
     "sidewalk": "concrete_pavement",
     "promenade": "pavement_03",
     "plaza": "marble_01",

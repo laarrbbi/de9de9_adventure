@@ -14,6 +14,10 @@ const GRID := 8.0       # metres between two heights of the ground
 const CHUNK := 32       # the ground is drawn in chunks of 32 x 32 cells
 const GROUND_NEAR := 650.0   # beyond this a chunk of ground is drawn lighter
 const BUILDINGS_FAR := 2600.0
+# The ground and the buildings get the lamps' light from the lamp map, so
+# they are drawn on a layer of their own that the real lights around Nemla
+# (StreetLights) leave alone.
+const MAPPED := 1 << 4
 
 var map := {}
 var data := PackedByteArray()
@@ -23,6 +27,7 @@ var nz := 0
 var width := 0.0
 var depth := 0.0
 var paint: Texture2D
+var lamp_map: Texture2D   # the street lamps' light at night (R how much, GB from where)
 var graph := {}       # nodes, edges, adj, cells (see _graph)
 var tram_lines := []  # PackedVector3Array each
 var details: NearDetails
@@ -50,6 +55,7 @@ func build(what: Dictionary) -> void:
 	fall_y = -3.0
 	bounds = Rect2(-width / 2 + 24, -depth / 2 + 24, width - 48, depth - 48)
 	paint = load(dir + "paint.png")
+	lamp_map = load(dir + "lamps.png") if ResourceLoader.exists(dir + "lamps.png") else null
 	lights = StreetLights.new()
 	lights.color = city.get("lamp", Color("#ffc980"))
 	add_child(lights)
@@ -136,17 +142,40 @@ static func _grid_indices(n: int) -> PackedInt32Array:
 	return out
 
 
+# What each city's pavements are laid with: [photo, metres it covers, tint],
+# and how much of its kerbs is painted red and white.
+const PAVING := {
+	"alger": ["checker", 2.6, Color(1.0, 0.97, 0.94), 0.35],
+	"oran": ["pavers", 2.4, Color(1.0, 0.98, 0.95), 0.3],
+	"constantine": ["pavers", 2.4, Color(0.96, 0.93, 0.9), 0.2],
+	"bejaia": ["checker", 2.6, Color(1.0, 0.98, 0.96), 0.3],
+}
+
+
 func ground_material(cover: Texture2D) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://scripts/world/ground.gdshader")
 	m.set_shader_parameter("paint", paint)
 	m.set_shader_parameter("cover", cover)
-	m.set_shader_parameter("map_size", Vector2(width, depth))
-	for pair in [["asphalt_tex", "asphalt_diff"], ["asphalt_nor", "asphalt_nor"], ["paving_tex", "sidewalk_diff"], ["paving_nor", "sidewalk_nor"],
-			["setts_tex", "cobble_diff"], ["setts_nor", "cobble_nor"], ["grass_tex", "grass_diff"], ["earth_tex", "sand_diff"], ["rock_tex", "rock_diff"]]:
+	var paving: Array = PAVING.get(city.id, PAVING.oran)
+	for pair in [["asphalt_tex", "asphalt_diff"], ["asphalt_nor", "asphalt_nor"], ["paving_tex", paving[0] + "_diff"], ["paving_nor", paving[0] + "_nor"],
+			["setts_tex", "cobble_diff"], ["setts_nor", "cobble_nor"], ["grass_tex", "grass_diff"], ["earth_tex", "sand_diff"], ["rock_tex", "rock_diff"],
+			["bank_tex", "stone_bricks_diff"]]:
 		m.set_shader_parameter(pair[0], load("res://assets/real/%s.jpg" % pair[1]))
+	m.set_shader_parameter("paving_scale", paving[1])
+	m.set_shader_parameter("paving_tint", paving[2])
+	m.set_shader_parameter("painted_kerbs", paving[3])
 	m.set_shader_parameter("setts_in_town", float(map.get("setts", 0.0)))
+	_lamp_light(m)
 	return m
+
+
+# The street lamps' light at night, baked by tools/bake_lamps.py: the ground
+# and the buildings read it instead of being lit by thousands of lamps.
+func _lamp_light(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("lamps", lamp_map)
+	m.set_shader_parameter("map_size", Vector2(width, depth))
+	m.set_shader_parameter("lamp_color", lights.color)
 
 
 func _terrain(cover: Texture2D) -> void:
@@ -184,6 +213,7 @@ func _terrain(cover: Texture2D) -> void:
 				var mi := MeshInstance3D.new()
 				mi.mesh = mesh
 				mi.material_override = mat
+				mi.layers = MAPPED
 				mi.position = centre
 				# the ground takes shadows but casts none (a smooth hill in a
 				# low sun would shadow itself in ripples)
@@ -227,6 +257,8 @@ func _shells() -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		mi.material_override = Facades.city_material(b.style, tiles)
+		_lamp_light(mi.material_override)
+		mi.layers = MAPPED
 		mi.position = Vector3((b.cell[0] + 0.5) * cell - width / 2, 0, (b.cell[1] + 0.5) * cell - depth / 2)
 		mi.visibility_range_end = BUILDINGS_FAR
 		add_child(mi)

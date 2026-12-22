@@ -189,7 +189,19 @@ void facade(float u, float v, float len, float height, uint b, uint face, bool r
 	ao = det.b * mix(1.0, arm.r, alb.a);
 	nxy = (det.rg * 2.0 - 1.0) * vec2(flip, 1.0) * 1.15 + nxy * alb.a * 0.7;
 	float qx = (q.x - bay * 0.5) * flip;
-	if (msk.g > 0.5) {
+	if (msk.g > 0.5 && row == 2 && column < 0.5) {
+		// a shop's window: its goods behind the glass, each shop's in its own
+		// colours; lit from inside at night (tools/bake_lamps.py puts the
+		// same shops' light on the pavement), but for the few that are shut
+		float goods = chance(b, face, bi, -1, 16u);
+		vec3 inside = goods < 0.34 ? alb.rgb : mix(alb.rgb, goods < 0.67 ? alb.gbr : alb.brg, 0.75);
+		float open = chance(b, face, bi, -1, 14u);
+		col = inside * mix(1.0, 0.3, night);
+		rough = 0.08;
+		spec = 0.6;
+		nxy = vec2(0.0);
+		emit = (inside * 1.5 + 0.1) * vec3(1.0, 0.88, 0.7) * night * (open < 0.15 ? 0.0 : 0.55 + 0.45 * open) * night_glow;
+	} else if (msk.g > 0.5) {
 		// glass: dark, reflecting the sky; a curtain in some, a light on in some at night
 		float curtain = chance(b, face, bi, fi, 3u);
 		bool behind = window && curtain < 0.5 && qx < -win_w * 0.5 + win_w * (0.3 + curtain);

@@ -11,6 +11,11 @@ render_mode specular_schlick_ggx;
 #include "facade.gdshaderinc"
 
 uniform vec3 tints[5] : source_color;
+// the street lamps' light at night (tools/bake_lamps.py), as on the ground
+uniform sampler2D lamps : hint_default_black, filter_linear, repeat_disable;
+uniform vec2 map_size = vec2(3328.0, 6656.0);
+uniform vec3 lamp_color : source_color = vec3(1.0, 0.79, 0.5);
+uniform float lamp_gain = 2.6;
 
 varying vec2 wall;
 varying vec2 dims;
@@ -61,5 +66,13 @@ void fragment() {
 	METALLIC = metal;
 	AO = mix(ao, 1.0, flat_n);
 	AO_LIGHT_AFFECT = 0.2;
-	EMISSION = emit;
+	// The lamps: read a step out from the wall (inside the building the
+	// map is dark), strongest on walls that face the lamp, fading above
+	// the lamp's height.
+	vec3 lm = texture(lamps, (wpos.xz + wnor.xz * 1.7 + map_size * 0.5) / map_size).rgb;
+	vec2 lxz = lm.gb * 2.0 - 1.0;
+	float facing = clamp(dot(nw.xz, lxz) * 1.5 + 0.3, 0.0, 1.0);
+	float low = 1.0 - smoothstep(3.5, 15.0, wall.y);
+	float lit = lm.r * lm.r * facing * low * night * (roof ? 0.0 : 1.0);
+	EMISSION = emit + col * lamp_color * (lit * lamp_gain);
 }
