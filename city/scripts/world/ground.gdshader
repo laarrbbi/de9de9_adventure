@@ -36,7 +36,7 @@ uniform sampler2D bank_tex : source_color, filter_linear_mipmap_anisotropic, rep
 uniform vec3 grass_tint : source_color = vec3(0.74, 0.98, 0.58);
 uniform vec3 earth_tint : source_color = vec3(0.86, 0.78, 0.62);
 uniform vec3 paving_tint : source_color = vec3(0.86, 0.88, 0.9);
-uniform vec3 asphalt_tint : source_color = vec3(0.62, 0.62, 0.64);
+uniform vec3 asphalt_tint : source_color = vec3(0.7, 0.7, 0.7);
 uniform vec3 kerb_stone : source_color = vec3(0.56, 0.55, 0.52);
 uniform vec3 kerb_red : source_color = vec3(0.56, 0.09, 0.07);
 uniform vec3 kerb_white : source_color = vec3(0.8, 0.8, 0.77);
@@ -122,7 +122,8 @@ void fragment() {
 	bool by_x = abs(n.x) > abs(n.z);
 	vec2 side = vec2(by_x ? wpos.z : wpos.x, wpos.y * 1.5);
 	vec3 rock = texture(rock_tex, side / 9.0).rgb * vec3(0.95, 0.88, 0.8);
-	vec3 bank = texture(bank_tex, side / 2.6).rgb * vec3(0.82, 0.78, 0.72) * (0.85 + 0.3 * blot);
+	vec3 bank = texture(bank_tex, side / 4.2).rgb;
+	bank = bank * bank * vec3(1.5, 1.4, 1.26) * (0.8 + 0.4 * blot);  // squared: its joints and shadows show from afar
 	wild = mix(wild, rock, smoothstep(0.1, 0.24, slope));
 	vec3 land = mix(wild, paving, town * (1.0 - smoothstep(0.1, 0.2, slope)));
 	land = mix(land, bank, town * smoothstep(0.12, 0.22, slope));
@@ -187,5 +188,7 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = rough;
 	SPECULAR = 0.4;
-	EMISSION = lamp_color * lit * lamp_gain * (col * facing + glint);
+	// and away from any lamp, the faint glow a town at night throws back on itself
+	float glow = 0.045 * night * town;
+	EMISSION = lamp_color * (lit * lamp_gain * (col * facing + glint) + col * glow);
 }

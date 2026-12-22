@@ -16,12 +16,14 @@ var stride := 14
 var index := {}    # "ix,iz" -> where its walls are in the numbers
 var walls := {}    # "ix,iz" -> PackedFloat32Array
 var built := {}    # "ix,iz" -> Node3D (or null when the cell has no wall)
-var job := {}      # the cell being built: { key, at, batch }
+var job := {}      # the cell being built: { key, at, batch, seats }
+var seats := {}    # "ix,iz" -> the café chairs put out there (Transform3D: -z the way a sitter looks)
 var idle := false  # true when everything near the camera is built
 
 
 func setup(c: RealCity) -> void:
 	city = c
+	Facades.ground_at = c.surface_at
 	cell = c.map.walls.cell
 	stride = int(c.map.walls.stride)
 	for key in c.map.walls.cells:
@@ -44,6 +46,7 @@ func _process(_delta: float) -> void:
 			if built[key]:
 				built[key].queue_free()
 			built.erase(key)
+			seats.erase(key)
 	if job.is_empty():
 		idle = false
 		var cx := floori((p.x + city.width / 2) / cell)
@@ -65,18 +68,19 @@ func _process(_delta: float) -> void:
 		if not walls.has(best):
 			built[best] = null
 			return
-		job = {"key": best, "at": 0, "batch": Batch.new()}
+		job = {"key": best, "at": 0, "batch": Batch.new(), "seats": []}
 	var w: PackedFloat32Array = walls[job.key]
 	var until := Time.get_ticks_usec() + budget_usec
 	while job.at < w.size() and Time.get_ticks_usec() < until:
-		Facades.wall(job.batch, w, job.at)
+		Facades.wall(job.batch, w, job.at, job.seats)
 		job.at += stride
 	if job.at >= w.size():
 		var node := Node3D.new()
 		node.name = "Near_" + job.key.replace(",", "_")
 		add_child(node)
-		for key in ["iron", "shutter", "ac", "ac_box", "dish", "awning"]:
+		for key in ["iron", "shutter", "ac", "ac_box", "dish", "awning", "cafe_chair"]:
 			job.batch.no_shadow(key)
 		job.batch.build(node)
 		built[job.key] = node
+		seats[job.key] = job.seats
 		job = {}

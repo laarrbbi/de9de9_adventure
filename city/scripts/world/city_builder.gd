@@ -31,6 +31,7 @@ var hills_near := Batch.new()  # hill houses have no close-up details: never fil
 
 func build(data: Dictionary) -> void:
 	city = data
+	Facades.ground_at = Callable()  # a hand-built city's pavements are level
 	rnd.seed = hash(data.id)
 	gorge = data.get("gorge", {})
 	hills = data.get("hills", [])

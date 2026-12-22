@@ -45,6 +45,10 @@ const STYLE_NAMES := ["alger", "oran", "constantine", "bejaia", "casbah", "glass
 
 static var _mats := {}
 static var _meshes := {}
+# The height of the ground at (x, z) in the city being built, for what is
+# stood on the pavement in front of a wall (a real city sets it; without,
+# things stand at the building's foot).
+static var ground_at := Callable()
 
 
 # --- The shared hash ----------------------------------------------------------
@@ -135,7 +139,9 @@ static func city_material(name: String, tiles := false) -> ShaderMaterial:
 # from the street), the building's foot and height, its ground floor's height
 # and how many floors above, style, tint, shutter colour, building number,
 # wall number, and whether it has shops. Adds its close-up details to `near`.
-static func wall(near: Batch, w: PackedFloat32Array, o: int) -> void:
+# `seats` (an Array, if given) gets a Transform3D for each café chair put out:
+# its origin on the seat, -z the way a sitter looks.
+static func wall(near: Batch, w: PackedFloat32Array, o: int, seats = null) -> void:
 	var left := Vector2(w[o], w[o + 1])
 	var right := Vector2(w[o + 2], w[o + 3])
 	var length := left.distance_to(right)
@@ -150,7 +156,7 @@ static func wall(near: Batch, w: PackedFloat32Array, o: int) -> void:
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = id * 7919 + int(w[o + 12])
 	_face(near, f, w[o + 4], w[o + 6], int(w[o + 7]), st, tints[int(w[o + 9]) % tints.size()], shutters[mini(int(w[o + 10]), shutters.size() - 1)],
-			id, Kit.surface(st.wall), rnd, w[o + 13] > 0.5, false)
+			id, Kit.surface(st.wall), rnd, w[o + 13] > 0.5, false, seats)
 
 
 static func _std(key: String, setup: Callable) -> StandardMaterial3D:
@@ -377,7 +383,41 @@ static func _panel(batch: Batch, key: String, f: Dictionary, u: float, y: float,
 	batch.add(key, Kit.mesh("quad"), mat, Transform3D(Basis(along * w, up * h, normal), centre), color)
 
 
-static func _face(near: Batch, f: Dictionary, base_y: float, g: float, ups: int, st: Dictionary, tint: Color, shutter_color: Color, id: int, wall_mat: Material, rnd: RandomNumberGenerator, shop := true, rows := true) -> void:
+# Which shop signs (tools/make_details.py: café, pizzeria, fast food,
+# crèmerie) put tables out on the pavement.
+const TERRACES := [0, 7, 11, 15]
+const CANVAS := [Color("#b8323a"), Color("#2f7a4a"), Color("#2f5f9a"), Color("#c8742a"), Color("#6a3a7a")]
+
+
+# A thing standing on the pavement in front of a face: `u` metres along it,
+# `t` out from it, turned `turn` from facing the street.
+static func _stand(near: Batch, key: String, f: Dictionary, u: float, y: float, t: float, turn := 0.0, color := Color.WHITE) -> Transform3D:
+	var d: Vector2 = f.d
+	var n: Vector2 = f.n
+	var at: Vector2 = (f.o as Vector2) + d * u + n * t
+	if ground_at.is_valid():
+		y = ground_at.call(at.x, at.y)
+	var x := Transform3D(Basis(Vector3(d.x, 0, d.y), Vector3.UP, Vector3(n.x, 0, n.y)).rotated(Vector3.UP, turn), Vector3(at.x, y, at.y))
+	near.add(key, StreetDress.mesh(key), null, x, color)
+	return x
+
+
+# A café's terrace in front of bay k: two small tables, four chairs, and a
+# parasol where no awning shades them.
+static func _terrace(near: Batch, f: Dictionary, base_y: float, centre: float, id: int, k: int, shaded: bool, seats) -> void:
+	var face: int = f.face
+	for side: float in [-1.0, 1.0]:
+		var u := centre + side * 0.78
+		_stand(near, "cafe_table", f, u, base_y, 1.3)
+		for chair in [[u, 0.72, 0.0], [u + side * 0.6, 1.36, -side * PI / 2]]:
+			var x := _stand(near, "cafe_chair", f, chair[0], base_y, chair[1], chair[2] + (chance(id, face, k, -1, 21 + int(side)) - 0.5) * 0.5)
+			if seats != null:
+				seats.append(Transform3D(x.basis.rotated(Vector3.UP, PI), x.origin + Vector3(0, 0.45, 0)))
+	if not shaded:
+		_stand(near, "parasol", f, centre, base_y, 1.3, 0.0, CANVAS[int(chance(id, face, k, -1, 13) * CANVAS.size())])
+
+
+static func _face(near: Batch, f: Dictionary, base_y: float, g: float, ups: int, st: Dictionary, tint: Color, shutter_color: Color, id: int, wall_mat: Material, rnd: RandomNumberGenerator, shop := true, rows := true, seats = null) -> void:
 	# rows: build the wall's depth around the openings (piers, sills, lintels)
 	# in front of a body set back by RECESS; without, the shader gives the
 	# openings their depth and only what sticks out of the wall is built
@@ -407,9 +447,10 @@ static func _face(near: Batch, f: Dictionary, base_y: float, g: float, ups: int,
 		for k in nb:
 			var kind := chance(id, face, k, -1, 11)
 			if kind >= 0.42 and kind < 0.78:
-				var colors := [Color("#b8323a"), Color("#2f7a4a"), Color("#2f5f9a"), Color("#c8742a"), Color("#6a3a7a")]
-				var awning: Color = colors[int(chance(id, face, k, -1, 13) * colors.size())]
+				var awning: Color = CANVAS[int(chance(id, face, k, -1, 13) * CANVAS.size())]
 				_panel(near, "awning", f, (k + 0.5) * bw - ow / 2, base_y + g - 1.08, r + 0.02, Vector2(1, 0), ow, 1.15, awning_material(), awning, 2.0)
+			if kind >= 0.42 and bw >= 2.6 and int(chance(id, face, k, -1, 12) * 16.0) in TERRACES:
+				_terrace(near, f, base_y, (k + 0.5) * bw, id, k, kind < 0.78, seats)
 	# --- the floors above
 	var ww := 1.2
 	var wb := 0.25

@@ -31,6 +31,7 @@ var lamp_map: Texture2D   # the street lamps' light at night (R how much, GB fro
 var graph := {}       # nodes, edges, adj, cells (see _graph)
 var tram_lines := []  # PackedVector3Array each
 var details: NearDetails
+var dress: StreetDress    # crossings, rails, signs, benches
 var lights: StreetLights
 
 
@@ -65,6 +66,8 @@ func build(what: Dictionary) -> void:
 	_props()
 	_roofs()
 	_graph(JSON.parse_string(FileAccess.get_file_as_string(dir + "roads.json")))
+	dress = StreetDress.new()
+	dress.build(self)
 	for lm in map.landmarks:
 		var spec: Dictionary = lm.duplicate()
 		spec["at"] = [lm.x, lm.z]
@@ -118,6 +121,26 @@ func height_at(x: float, z: float) -> float:
 	var tz := fz - iz
 	var k := iz * nx + ix
 	return lerpf(lerpf(heights[k], heights[k + 1], tx), lerpf(heights[k + nx], heights[k + nx + 1], tx), tz)
+
+
+# The height of the ground as it is drawn at (x, z): each square of the
+# grid is two flat triangles (see _grid_indices), which is a few centimetres
+# off height_at() where the ground bends. For what must lie on the ground.
+func surface_at(x: float, z: float) -> float:
+	var fx := clampf((x + width / 2) / GRID, 0.0, nx - 1.001)
+	var fz := clampf((z + depth / 2) / GRID, 0.0, nz - 1.001)
+	var ix := int(fx)
+	var iz := int(fz)
+	var tx := fx - ix
+	var tz := fz - iz
+	var k := iz * nx + ix
+	var a := heights[k]
+	var d := heights[k + nx + 1]
+	if tx >= tz:
+		var b := heights[k + 1]
+		return a + (b - a) * tx + (d - b) * tz
+	var c := heights[k + nx]
+	return a + (d - c) * tx + (c - a) * tz
 
 
 # Which way is up on the ground at (x, z).
@@ -390,7 +413,7 @@ func _props() -> void:
 						batch.add("trunk_lights", Kit.mesh("cyl"), Kit.bulbs(1.5), Transform3D(Basis.from_scale(Vector3(0.74, 0.09, 0.74)), pos + Vector3(0, 0.5 + j * 0.36, 0)),
 								Kit.FLAG[(j / 5) % 3])
 			1:
-				Kit.lamp(batch, pos, p[k + 4], lamp_color)
+				Kit.lamp(batch, pos, p[k + 4], lamp_color, false)  # its light on the ground is in the lamp map
 				lights.add_lamp(pos + Vector3(sin(p[k + 4]), 5.0, cos(p[k + 4])))
 			2:
 				var v := seed % 2

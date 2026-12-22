@@ -370,11 +370,15 @@ static func palm(batch: Batch, pos: Vector3, height := 9.0, seed := 0) -> void:
 
 
 # A street lamp with a warm globe; `color` for the front de mer's flag lights.
-static func lamp(batch: Batch, pos: Vector3, yaw := 0.0, light := Color("#ffd28a")) -> void:
+# `pool`: with a soft pool of light under it at night (a real city has its
+# lamp map for that).
+static func lamp(batch: Batch, pos: Vector3, yaw := 0.0, light := Color("#ffd28a"), pool := true) -> void:
 	var arm := Vector3(sin(yaw), 0, cos(yaw)) * 1.0
 	batch.add("lamp" + light.to_html(), Props.lamp(light), null, Transform3D(Basis(Vector3.UP, yaw - PI / 2), pos))
-	batch.add("pool" + light.to_html(), mesh("plane"), pool_material(light * 0.55), at(pos + arm + Vector3(0, 0.2, 0), Vector3(11, 1, 11)))
 	batch.set_range("lamp" + light.to_html(), 0.0, LAMP_FAR)
+	if not pool:
+		return
+	batch.add("pool" + light.to_html(), mesh("plane"), pool_material(light * 0.55), at(pos + arm + Vector3(0, 0.2, 0), Vector3(11, 1, 11)))
 	batch.set_range("pool" + light.to_html(), 0.0, LAMP_FAR)
 	batch.no_shadow("pool" + light.to_html())
 

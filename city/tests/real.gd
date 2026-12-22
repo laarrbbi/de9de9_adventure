@@ -1,6 +1,7 @@
 # Builds a real city and takes views of it, for checking how it looks.
 #   xvfb-run godot --path city --resolution 1266x585 -s res://tests/real.gd -- /tmp/real alger [hour] [view ...]
-# Views are named below per city; with none given, all are taken.
+# Views are named below per city; with none given, all are taken. A view can
+# also be "at:x,z,heading[,pitch[,height]]" (metres, degrees: 0 looks north).
 extends SceneTree
 
 var out := "/tmp/real"
@@ -59,7 +60,7 @@ func _shot(name: String) -> void:
 	for i in 10:
 		await process_frame
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("%s/%s_%s.png" % [out, city.city.id, name])
+	root.get_texture().get_image().save_png("%s/%s_%s.png" % [out, city.city.id, name.validate_filename().replace(",", "_")])
 	print("shot %s: %d draw calls, %dk triangles" % [name,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
@@ -144,6 +145,14 @@ func _run(id: String, only: Array) -> void:
 		if lm.kind in ["sidi_mcid", "sidi_rached"]:
 			eye += Vector3(1, 0, 0).rotated(Vector3.UP, lm.get("yaw", 0.0)) * 60.0
 		views["lm_" + lm.kind] = [eye.x, maxf(4.0, lm.y + 7.0 - height_ok(eye.x, eye.z)), eye.z, lm.x, lm.y + (60.0 if lm.kind == "djamaa" else 14.0), lm.z]
+	# "at:x,z,heading[,pitch[,height]]": a view from anywhere, e.g. at:-420,310,90
+	for name in only:
+		if (name as String).begins_with("at:"):
+			var n: PackedFloat64Array = (name as String).trim_prefix("at:").split_floats(",")
+			var yaw := deg_to_rad(n[2])
+			var eye_y: float = n[4] if n.size() > 4 else 1.7
+			var to := Vector3(n[0] + sin(yaw) * 10.0, tan(deg_to_rad(n[3] if n.size() > 3 else 0.0)) * 10.0, n[1] - cos(yaw) * 10.0)
+			views[name] = [n[0], eye_y, n[1], to.x, city.height_at(n[0], n[1]) + eye_y + to.y, to.z]
 	for name in views:
 		if not only.is_empty() and not only.has(name):
 			continue

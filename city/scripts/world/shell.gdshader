@@ -74,5 +74,5 @@ void fragment() {
 	float facing = clamp(dot(nw.xz, lxz) * 1.5 + 0.3, 0.0, 1.0);
 	float low = 1.0 - smoothstep(3.5, 15.0, wall.y);
 	float lit = lm.r * lm.r * facing * low * night * (roof ? 0.0 : 1.0);
-	EMISSION = emit + col * lamp_color * (lit * lamp_gain);
+	EMISSION = emit + col * lamp_color * (lit * lamp_gain + 0.04 * night * low);  // + the town's own faint glow
 }
